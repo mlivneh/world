@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שטוחלנדיה — הדגמת כפל מטריצות</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #0f172a; color: #e2e8f0; direction: rtl; min-height: 100vh; }
+#app { max-width: 960px; margin: 0 auto; padding: 1rem; }
+
+/* ── header ── */
+#header {
+  background: #1e293b; border-radius: 12px; padding: 0.7rem 1.4rem;
+  margin-bottom: 0.8rem; display: flex; align-items: center; justify-content: space-between;
+}
+#header h1 { font-size: 1.1rem; color: #f1f5f9; }
+#step-label { font-size: 0.9rem; color: #94a3b8; }
+
+/* ── progress dots ── */
+#progress { display: flex; gap: 8px; justify-content: center; margin-bottom: 0.8rem; align-items: center; }
+.pdot {
+  width: 32px; height: 8px; border-radius: 4px;
+  background: #334155; transition: background 0.3s;
+}
+.pdot.on { background: #fbbf24; }
+.pdot.done { background: #22c55e; }
+
+/* ── main layout ── */
+#main { display: flex; gap: 1rem; align-items: flex-start; }
+
+/* ── canvas ── */
+canvas { border: 1px solid #334155; border-radius: 10px; background: #fff; display: block; }
+
+/* ── right panel ── */
+#panel { flex: 1; display: flex; flex-direction: column; gap: 0.8rem; min-width: 320px; }
+
+/* ── כרטיס הסבר ── */
+#explain-card {
+  background: #1e293b; border-radius: 12px; padding: 0.9rem 1.1rem;
+  border-right: 4px solid #fbbf24; min-height: 80px;
+}
+#explain-title { font-size: 0.8rem; color: #fbbf24; font-weight: 600; margin-bottom: 5px; }
+#explain-text { font-size: 14px; color: #e2e8f0; line-height: 1.6; }
+
+/* ── מטריצות ── */
+#matrices-area {
+  background: #1e293b; border-radius: 12px; padding: 0.9rem 1.1rem;
+}
+#matrices-area h3 { font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.6rem; }
+#matrices-row {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  direction: ltr; flex-wrap: wrap;
+}
+.mat-box {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  opacity: 0.25; transition: opacity 0.4s, transform 0.3s;
+}
+.mat-box.visible { opacity: 1; }
+.mat-box.highlight { transform: scale(1.08); }
+.mat-label { font-size: 11px; color: #94a3b8; text-align: center; }
+.mat-display {
+  display: flex; align-items: center; gap: 2px; direction: ltr;
+}
+.mat-bracket { font-size: 2.2rem; color: #64748b; font-weight: 100; line-height: 1; }
+.mat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+  font-family: 'Courier New', monospace; font-size: 1rem; font-weight: 700;
+}
+.mat-cell {
+  width: 36px; height: 30px; display: flex; align-items: center; justify-content: center;
+  background: #0f172a; border-radius: 4px; color: #f1f5f9;
+  transition: background 0.3s, color 0.3s;
+}
+.mat-cell.lit-row { background: #1d4ed833; color: #93c5fd; }
+.mat-cell.lit-col { background: #15803d33; color: #86efac; }
+.mat-cell.lit-result { background: #fbbf2433; color: #fbbf24; }
+
+.op-symbol {
+  font-size: 1.6rem; color: #64748b; padding: 0 4px;
+  opacity: 0; transition: opacity 0.4s;
+}
+.op-symbol.visible { opacity: 1; }
+
+/* ── חישוב כפל ── */
+#calc-area {
+  background: #1e293b; border-radius: 12px; padding: 0.9rem 1.1rem;
+  display: none;
+}
+#calc-area h3 { font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.6rem; }
+#calc-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; direction: ltr;
+}
+.calc-cell {
+  background: #0f172a; border-radius: 6px; padding: 5px 8px;
+  font-family: 'Courier New', monospace; font-size: 12px; color: #cbd5e1;
+  line-height: 1.5;
+}
+.calc-cell .eq { color: #fbbf24; font-weight: 700; }
+.calc-cell .nums { color: #94a3b8; }
+
+/* ── כפתורי ניווט ── */
+#nav {
+  display: flex; gap: 10px; justify-content: center; align-items: center;
+}
+#btn-prev, #btn-next {
+  padding: 8px 22px; font-size: 0.95rem; font-weight: 600;
+  border: none; border-radius: 8px; cursor: pointer; transition: all 0.15s;
+}
+#btn-prev { background: #334155; color: #e2e8f0; }
+#btn-prev:hover:not(:disabled) { background: #475569; }
+#btn-next { background: #2563eb; color: #fff; }
+#btn-next:hover:not(:disabled) { background: #1d4ed8; }
+button:disabled { opacity: 0.35; cursor: default; }
+#step-counter { font-size: 13px; color: #64748b; min-width: 50px; text-align: center; }
+
+/* ── אגדה ── */
+#legend {
+  display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  font-size: 12px;
+}
+.leg { display: flex; align-items: center; gap: 5px; }
+.leg-dot { width: 12px; height: 12px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <h1>⚙️ שטוחלנדיה — הדגמת כפל מטריצות</h1>
+    <span id="step-label">שלב 1 מתוך 5</span>
+  </div>
+
+  <div id="progress">
+    <div class="pdot on" id="pd0"></div>
+    <div class="pdot" id="pd1"></div>
+    <div class="pdot" id="pd2"></div>
+    <div class="pdot" id="pd3"></div>
+    <div class="pdot" id="pd4"></div>
+  </div>
+
+  <div id="main">
+    <div>
+      <canvas id="cv" width="460" height="400"></canvas>
+      <div id="legend" style="margin-top:8px;">
+        <div class="leg"><div class="leg-dot" style="background:#d1d5db"></div><span style="color:#94a3b8">F מקורית</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b"></div><span style="color:#f59e0b">אחרי מכונה 1</span></div>
+        <div class="leg"><div class="leg-dot" style="background:#1e3a8a"></div><span style="color:#93c5fd">אחרי מכונה 2 (יעד)</span></div>
+      </div>
+    </div>
+
+    <div id="panel">
+
+      <div id="explain-card">
+        <div id="explain-title">📍 שלב 1</div>
+        <div id="explain-text"></div>
+      </div>
+
+      <div id="matrices-area">
+        <h3>המטריצות</h3>
+        <div id="matrices-row">
+          <!-- מכונה 1 -->
+          <div class="mat-box" id="mb1">
+            <div class="mat-label">מכונה 1<br>שיקוף Y</div>
+            <div class="mat-display">
+              <span class="mat-bracket">[</span>
+              <div class="mat-grid">
+                <div class="mat-cell" id="c1_00">-1</div>
+                <div class="mat-cell" id="c1_01">&nbsp;0</div>
+                <div class="mat-cell" id="c1_10">&nbsp;0</div>
+                <div class="mat-cell" id="c1_11">&nbsp;1</div>
+              </div>
+              <span class="mat-bracket">]</span>
+            </div>
+          </div>
+
+          <span class="op-symbol" id="op-times">×</span>
+
+          <!-- מכונה 2 -->
+          <div class="mat-box" id="mb2">
+            <div class="mat-label">מכונה 2<br>מתיחה ×2</div>
+            <div class="mat-display">
+              <span class="mat-bracket">[</span>
+              <div class="mat-grid">
+                <div class="mat-cell" id="c2_00">&nbsp;2</div>
+                <div class="mat-cell" id="c2_01">&nbsp;0</div>
+                <div class="mat-cell" id="c2_10">&nbsp;0</div>
+                <div class="mat-cell" id="c2_11">&nbsp;2</div>
+              </div>
+              <span class="mat-bracket">]</span>
+            </div>
+          </div>
+
+          <span class="op-symbol" id="op-eq">=</span>
+
+          <!-- תוצאה -->
+          <div class="mat-box" id="mb3">
+            <div class="mat-label">מכונה משולבת</div>
+            <div class="mat-display">
+              <span class="mat-bracket">[</span>
+              <div class="mat-grid">
+                <div class="mat-cell" id="cr_00">-2</div>
+                <div class="mat-cell" id="cr_01">&nbsp;0</div>
+                <div class="mat-cell" id="cr_10">&nbsp;0</div>
+                <div class="mat-cell" id="cr_11">&nbsp;2</div>
+              </div>
+              <span class="mat-bracket">]</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- חישוב כפל -->
+      <div id="calc-area">
+        <h3>חישוב הכפל — כיצד מגיעים לתוצאה?</h3>
+        <div id="calc-grid">
+          <!-- 4 תאי חישוב -->
+          <div class="calc-cell" id="cc00"></div>
+          <div class="calc-cell" id="cc01"></div>
+          <div class="calc-cell" id="cc10"></div>
+          <div class="calc-cell" id="cc11"></div>
+        </div>
+      </div>
+
+      <div id="nav">
+        <button id="btn-prev" disabled>אחורה →</button>
+        <span id="step-counter">1 / 5</span>
+        <button id="btn-next">← הבא</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// ציור
+// ════════════════════════════════════════════════════════
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+const W=460,H=400,OX=W/2,OY=H/2;
+const GRID=24,N=5;
+
+const F_STROKES=[
+  [[-3,-2],[-3,3]],
+  [[-3,3],[-0.5,3]],
+  [[-3,0.8],[-1.2,0.8]],
+];
+
+// מטריצות
+const M1={e1:{x:-1,y:0},e2:{x:0,y:1}};  // שיקוף Y
+const M2={e1:{x:2,y:0},e2:{x:0,y:2}};   // מתיחה ×2
+// M2 · M1: e1_new = M2·M1.e1 = (2·-1,2·0)=(-2,0); e2_new=(2·0,2·1)=(0,2)
+const MR={e1:{x:-2,y:0},e2:{x:0,y:2}};  // תוצאה
+
+function tfmPt(gx,gy,a,b){
+  return [OX+(gx*a.x+gy*b.x)*GRID, OY-(gx*a.y+gy*b.y)*GRID];
+}
+function scr(x,y){return [OX+x*GRID,OY-y*GRID];}
+
+function arrow(x1,y1,x2,y2,col,w,hs){
+  const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);
+  if(l<2)return;
+  const ux=dx/l,uy=dy/l;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-ux*hs+uy*hs*.4,y2-uy*hs-ux*hs*.4);
+  ctx.lineTo(x2-ux*hs-uy*hs*.4,y2-uy*hs+ux*hs*.4);
+  ctx.closePath();ctx.fillStyle=col;ctx.fill();
+}
+
+function drawGrid(a,b,alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  for(let gy=-N;gy<=N;gy++){
+    ctx.beginPath();
+    for(let gx=-N;gx<=N;gx++){
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      gx===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle='#6366f1';ctx.lineWidth=gy===0?1:0.6;ctx.stroke();
+  }
+  for(let gx=-N;gx<=N;gx++){
+    ctx.beginPath();
+    for(let gy=-N;gy<=N;gy++){
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      gy===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle='#6366f1';ctx.lineWidth=gx===0?1:0.6;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawStaticGrid(){
+  ctx.save();ctx.globalAlpha=0.2;
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=0.5;
+  for(let i=-N;i<=N;i++){
+    ctx.beginPath();ctx.moveTo(OX+i*GRID,0);ctx.lineTo(OX+i*GRID,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,OY+i*GRID);ctx.lineTo(W,OY+i*GRID);ctx.stroke();
+  }
+  ctx.globalAlpha=0.4;ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,OY);ctx.lineTo(W,OY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(OX,0);ctx.lineTo(OX,H);ctx.stroke();
+  ctx.restore();
+}
+
+function drawF(a,b,col,lw){
+  ctx.save();
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
+  F_STROKES.forEach(seg=>{
+    ctx.beginPath();
+    seg.forEach(([gx,gy],i)=>{
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    });
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawBasisArrows(m,col){
+  const[x1,y1]=scr(m.e1.x,m.e1.y);
+  const[x2,y2]=scr(m.e2.x,m.e2.y);
+  arrow(OX,OY,x1,y1,col,2.5,10);
+  arrow(OX,OY,x2,y2,col,2.5,10);
+}
+
+function origin(){
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);
+  ctx.fillStyle='#94a3b8';ctx.fill();
+}
+
+// ════════════════════════════════════════════════════════
+// 5 הצעדים
+// ════════════════════════════════════════════════════════
+const STEPS=[
+  // ── צעד 1: F מקורית + מטריצה 1 ──
+  {
+    title:'📍 מכונה 1 — שיקוף Y',
+    text:'לפנינו F במצב מקורי.\nהמכונה הראשונה היא שיקוף Y — היא הופכת כל נקודה מימין לשמאל.\nהמטריצה שלה: e₁ הולך ל-(-1,0) ו-e₂ נשאר ב-(0,1).',
+    draw(){
+      ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+      drawStaticGrid();
+      drawGrid({x:1,y:0},{x:0,y:1},0.12);
+      drawF({x:1,y:0},{x:0,y:1},'#374151',3.5);
+      origin();
+    },
+    matrices(){
+      show('mb1',true,true);
+      show('mb2',false,false);
+      show('mb3',false,false);
+      vis('op-times',false);vis('op-eq',false);
+      hideCalc();
+    }
+  },
+
+  // ── צעד 2: F אחרי מכונה 1 ──
+  {
+    title:'✅ תוצאת מכונה 1',
+    text:'המכונה פעלה! F הפכה מימין לשמאל.\nשימו לב: הגריד הכחול — הרחובות — גם הם התהפכו.\nעכשיו מפעילים את מכונה 2 על התוצאה הזו.',
+    draw(){
+      ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+      drawStaticGrid();
+      drawGrid(M1.e1,M1.e2,0.12);
+      drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);   // מקורית אפור
+      drawF(M1.e1,M1.e2,'#f59e0b',4);              // אחרי M1 כתום
+      drawBasisArrows(M1,'#f59e0b');
+      origin();
+    },
+    matrices(){
+      show('mb1',true,true);
+      show('mb2',false,false);
+      show('mb3',false,false);
+      vis('op-times',false);vis('op-eq',false);
+      hideCalc();
+    }
+  },
+
+  // ── צעד 3: F אחרי מכונה 2 ──
+  {
+    title:'✅ תוצאת מכונה 2',
+    text:'מכונה 2 — מתיחה ×2 — הכפילה את הכל פי 2.\nF גדלה פי 2 ועדיין הפוכה.\nזו התוצאה הסופית של שתי המכונות ברצף.',
+    draw(){
+      ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+      drawStaticGrid();
+      drawGrid(MR.e1,MR.e2,0.12);
+      drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);
+      drawF(M1.e1,M1.e2,'#fcd34d',2);              // M1 בהיר יותר
+      drawF(MR.e1,MR.e2,'#1e3a8a',4.5);            // תוצאה סופית
+      drawBasisArrows(MR,'#1d4ed8');
+      origin();
+    },
+    matrices(){
+      show('mb1',true,false);
+      show('mb2',true,true);
+      show('mb3',false,false);
+      vis('op-times',false);vis('op-eq',false);
+      hideCalc();
+    }
+  },
+
+  // ── צעד 4: חישוב הכפל ──
+  {
+    title:'🔢 כפל המטריצות',
+    text:'שתי מכונות = מטריצה אחת!\nM₂ × M₁ = המטריצה המשולבת.\nמחשבים כל תא: שורה × עמודה.',
+    draw(){
+      ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+      drawStaticGrid();
+      drawGrid(MR.e1,MR.e2,0.12);
+      drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);
+      drawF(MR.e1,MR.e2,'#1e3a8a',4.5);
+      drawBasisArrows(MR,'#1d4ed8');
+      origin();
+    },
+    matrices(){
+      show('mb1',true,false);
+      show('mb2',true,false);
+      show('mb3',true,true);
+      vis('op-times',true);vis('op-eq',true);
+      showCalc();
+    }
+  },
+
+  // ── צעד 5: מכונה אחת ישירות ──
+  {
+    title:'🚀 מכונה אחת — אותה תוצאה!',
+    text:'במקום שתי פעולות ברצף — מכונה אחת עם המטריצה המשולבת מביאה לאותה תוצאה בדיוק!\nזה הכוח של כפל מטריצות: מיזוג פעולות.',
+    draw(){
+      ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+      drawStaticGrid();
+      drawGrid(MR.e1,MR.e2,0.15);
+      // מציג את שתי ה-F זו על זו להדגשת החפיפה
+      drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);
+      drawF(MR.e1,MR.e2,'#1e3a8a',5);
+      drawBasisArrows(MR,'#1d4ed8');
+      origin();
+      // תווית "פעולה אחת!"
+      ctx.save();
+      ctx.fillStyle='#22c55e';ctx.font='bold 14px Arial';
+      ctx.direction='rtl';ctx.textAlign='right';
+      ctx.fillText('✓ פעולה אחת בלבד!',W-10,24);
+      ctx.restore();
+    },
+    matrices(){
+      show('mb1',false,false);
+      show('mb2',false,false);
+      show('mb3',true,true);
+      vis('op-times',false);vis('op-eq',false);
+      hideCalc();
+    }
+  },
+];
+
+// ════════════════════════════════════════════════════════
+// עזרי ממשק
+// ════════════════════════════════════════════════════════
+function show(id,visible,highlight){
+  const el=document.getElementById(id);
+  el.classList.toggle('visible',visible);
+  el.classList.toggle('highlight',highlight);
+}
+function vis(id,on){
+  document.getElementById(id).classList.toggle('visible',on);
+}
+
+function showCalc(){
+  const ca=document.getElementById('calc-area');
+  ca.style.display='block';
+  // M2 × M1:
+  // [2,0] × [-1,0]   שורה 0 של M2 × עמודות M1
+  // [0,2]   [0,1]
+  // תא (0,0): שורה 0 של M2 (2,0) · עמודה 0 של M1 (-1,0) = 2·(-1)+0·0 = -2
+  // תא (0,1): שורה 0 של M2 (2,0) · עמודה 1 של M1 (0,1)  = 2·0+0·1 = 0
+  // תא (1,0): שורה 1 של M2 (0,2) · עמודה 0 של M1 (-1,0) = 0·(-1)+2·0 = 0
+  // תא (1,1): שורה 1 של M2 (0,2) · עמודה 1 של M1 (0,1)  = 0·0+2·1 = 2
+  const calcs=[
+    {id:'cc00', row:'(2, 0)', col:'(-1, 0)', eq:'-2', detail:'2×(-1) + 0×0'},
+    {id:'cc01', row:'(2, 0)', col:'(0, 1)',  eq:' 0', detail:'2×0 + 0×1'},
+    {id:'cc10', row:'(0, 2)', col:'(-1, 0)', eq:' 0', detail:'0×(-1) + 2×0'},
+    {id:'cc11', row:'(0, 2)', col:'(0, 1)',  eq:' 2', detail:'0×0 + 2×1'},
+  ];
+  calcs.forEach(c=>{
+    document.getElementById(c.id).innerHTML=
+      '<span class="nums">שורה '+c.row+' · עמודה '+c.col+'</span><br>'
+      +'<span class="nums">= '+c.detail+'</span><br>'
+      +'<span class="eq">= '+c.eq+'</span>';
+  });
+}
+function hideCalc(){
+  document.getElementById('calc-area').style.display='none';
+}
+
+// ════════════════════════════════════════════════════════
+// ניווט
+// ════════════════════════════════════════════════════════
+let step=0;
+const N_STEPS=STEPS.length;
+
+function goStep(n){
+  step=Math.max(0,Math.min(N_STEPS-1,n));
+  const s=STEPS[step];
+
+  // header
+  document.getElementById('step-label').textContent='שלב '+(step+1)+' מתוך '+N_STEPS;
+  document.getElementById('step-counter').textContent=(step+1)+' / '+N_STEPS;
+
+  // explain
+  document.getElementById('explain-title').textContent=s.title;
+  document.getElementById('explain-text').textContent=s.text;
+
+  // progress dots
+  for(let i=0;i<N_STEPS;i++){
+    const d=document.getElementById('pd'+i);
+    d.classList.toggle('on',i===step);
+    d.classList.toggle('done',i<step);
+  }
+
+  // ציור + מטריצות
+  s.draw();
+  s.matrices();
+
+  // כפתורים
+  document.getElementById('btn-prev').disabled=step===0;
+  document.getElementById('btn-next').disabled=step===N_STEPS-1;
+  document.getElementById('btn-next').textContent=
+    step===N_STEPS-1?'סוף':'← הבא';
+}
+
+document.getElementById('btn-prev').addEventListener('click',()=>goStep(step-1));
+document.getElementById('btn-next').addEventListener('click',()=>goStep(step+1));
+
+// קיצורי מקלדת
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown')goStep(step+1);
+  if(e.key==='ArrowRight'||e.key==='ArrowUp')goStep(step-1);
+});
+
+// אתחול
+goStep(0);
+</script>
+</body>
+</html>

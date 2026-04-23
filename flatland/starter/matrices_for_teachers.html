@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מטריצות — מה הן עושות בפועל?</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #000; font-family: Arial, sans-serif; }
+
+#stage {
+  width: 1280px; height: 720px;
+  position: absolute; top: 50%; left: 50%;
+  transform-origin: center center;
+}
+
+.slide {
+  width: 1280px; height: 720px;
+  position: absolute; top: 0; left: 0;
+  display: none; overflow: hidden;
+  background: #0f172a; color: #e2e8f0;
+  direction: rtl;
+}
+.slide.active { display: flex; flex-direction: column; }
+
+/* header */
+.slide-header {
+  background: #1e293b; padding: 16px 50px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 3px solid #6366f1; flex-shrink: 0;
+}
+.slide-num { font-size: 13px; color: #64748b; direction: ltr; }
+.slide-tag { font-size: 13px; color: #818cf8; font-weight: 600; }
+
+/* body */
+.slide-body {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 36px 80px; text-align: center; gap: 20px;
+}
+.slide-body.right { align-items: flex-start; text-align: right; }
+.slide-body.two-col {
+  flex-direction: row; gap: 60px; padding: 36px 60px; align-items: center;
+}
+
+/* typography */
+h1 { font-size: 52px; color: #f1f5f9; font-weight: 700; line-height: 1.2; }
+h2 { font-size: 36px; color: #f1f5f9; font-weight: 700; line-height: 1.3; }
+h3 { font-size: 24px; color: #818cf8; font-weight: 600; margin-bottom: 6px; }
+p  { font-size: 22px; color: #cbd5e1; line-height: 1.65; }
+.accent { color: #818cf8; }
+.gold   { color: #fbbf24; }
+.green  { color: #86efac; }
+.red    { color: #f87171; }
+.dim    { color: #64748b; font-size: 17px; }
+
+.divider { width: 80px; height: 4px; background: #6366f1; border-radius: 2px; margin: 0 auto; }
+.divider.right { margin: 8px 0; }
+
+ul.bullets { list-style: none; display: flex; flex-direction: column; gap: 14px; text-align: right; }
+ul.bullets li {
+  font-size: 21px; color: #cbd5e1; line-height: 1.5;
+  padding-right: 26px; position: relative;
+}
+ul.bullets li::before { content: '▸'; color: #6366f1; position: absolute; right: 0; }
+
+.card {
+  background: #1e293b; border-radius: 14px;
+  padding: 24px 32px; border: 2px solid #334155;
+  text-align: right;
+}
+.card.purple { border-color: #6366f1; }
+.card.gold   { border-color: #fbbf24; }
+
+/* matrix display */
+.mat-display {
+  display: flex; align-items: center; gap: 4px;
+  direction: ltr; font-family: monospace;
+}
+.mat-bracket { font-size: 3.5rem; color: #64748b; font-weight: 100; line-height: 1; }
+.mat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+}
+.mat-cell {
+  width: 52px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  background: #0f172a; border-radius: 6px;
+  font-size: 1.2rem; font-weight: 700; color: #f1f5f9;
+}
+
+/* animation canvas */
+.anim-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.anim-label { font-size: 13px; color: #64748b; direction: ltr; font-family: monospace; }
+
+/* nav */
+#nav-bar {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 12px; align-items: center;
+  background: rgba(0,0,0,0.75); border-radius: 30px;
+  padding: 8px 20px; z-index: 100;
+}
+#nav-bar button {
+  background: #334155; color: #e2e8f0; border: none;
+  border-radius: 8px; padding: 8px 20px; font-size: 16px;
+  cursor: pointer; font-family: Arial;
+}
+#nav-bar button:hover { background: #475569; }
+#nav-bar button:disabled { opacity: 0.3; }
+#slide-counter { color: #94a3b8; font-size: 14px; min-width: 60px; text-align: center; direction: ltr; }
+#progress { position: fixed; top: 0; left: 0; height: 3px; background: #6366f1; z-index: 200; transition: width 0.3s; }
+#hint { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); color: #64748b; font-size: 12px;
+  padding: 4px 14px; border-radius: 20px; z-index: 100; direction: ltr; }
+
+.hero-emoji { font-size: 110px; line-height: 1; }
+.med-emoji  { font-size: 60px; line-height: 1; }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="hint">F11 = מסך מלא &nbsp;|&nbsp; ← → לניווט</div>
+<div id="stage">
+
+<!-- ══ 1: כותרת ══ -->
+<div class="slide active" id="s1">
+  <div class="slide-header">
+    <span class="slide-tag">🟣 מטריצות — המשמעות הגיאומטרית</span>
+    <span class="slide-num">1 / 12</span>
+  </div>
+  <div class="slide-body">
+    <div class="hero-emoji">🔲</div>
+    <h1>מטריצות<br><span class="accent">מה הן עושות בפועל?</span></h1>
+    <div class="divider"></div>
+    <p class="dim">מצגת רקע למורים — לפני הקייטנה</p>
+  </div>
+</div>
+
+<!-- ══ 2: השאלה ══ -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="slide-tag">💬 נקודת הפתיחה</span>
+    <span class="slide-num">2 / 12</span>
+  </div>
+  <div class="slide-body">
+    <h2>אתה יודע לחשב.<br>אבל מה זה <span class="accent">אומר</span>?</h2>
+    <div class="divider"></div>
+    <div class="card purple" style="max-width:700px; text-align:center;">
+      <p style="font-size:28px; direction:ltr; font-family:monospace; color:#818cf8;">
+        y = Ax
+      </p>
+      <p style="margin-top:14px; font-size:20px; color:#94a3b8;">
+        כפל מטריצה בוקטור — כולם יודעים לחשב.<br>
+        מעטים יודעים מה זה <strong style="color:#f1f5f9;">עושה למרחב</strong>.
+      </p>
+    </div>
+    <p class="dim">המצגת הזו עונה על השאלה הזו — ויזואלית.</p>
+  </div>
+</div>
+
+<!-- ══ 3: הרעיון המרכזי ══ -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="slide-tag">💡 הרעיון המרכזי</span>
+    <span class="slide-num">3 / 12</span>
+  </div>
+  <div class="slide-body two-col">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>מטריצה = <span class="accent">עיוות של המרחב כולו</span></h2>
+      <div class="divider right"></div>
+      <ul class="bullets">
+        <li>כל נקודה במרחב זזה — בו זמנית</li>
+        <li>קווים ישרים נשארים ישרים</li>
+        <li>ראשית הצירים (0,0) נשארת במקום</li>
+        <li>הגריד נשאר <span class="accent">שווה-מרחקים</span> — רק מעוות</li>
+      </ul>
+      <div class="card gold" style="margin-top:8px;">
+        <p style="font-size:19px;">לא חישוב של נקודה אחת — <strong style="color:#fbbf24;">עיוות של כל המרחב</strong></p>
+      </div>
+    </div>
+    <div style="flex:0 0 320px; display:flex; flex-direction:column; align-items:center; gap:12px;">
+      <canvas id="c_intro" width="300" height="260"></canvas>
+      <p class="dim" style="font-size:13px; direction:ltr;">גריד מקורי (אפור) → גריד מעוות (סגול)</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 4: מתיחה ══ -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="slide-tag">📐 דוגמה 1</span>
+    <span class="slide-num">4 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>מתיחה <span class="accent">(Scaling)</span></h2>
+      <div class="divider right"></div>
+      <p>המטריצה מכפילה את כל הציר פי 2.<br>כל נקודה מתרחקת מהראשית — בכפולה.</p>
+      <div class="mat-display" style="justify-content:flex-end;">
+        <span class="mat-bracket">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell" style="color:#86efac;">2</div>
+          <div class="mat-cell">0</div>
+          <div class="mat-cell">0</div>
+          <div class="mat-cell" style="color:#86efac;">2</div>
+        </div>
+        <span class="mat-bracket">]</span>
+      </div>
+      <ul class="bullets">
+        <li>האלכסון קובע את <span class="green">קנה המידה</span> של כל ציר</li>
+        <li>0 מחוץ לאלכסון = אין <span class="accent">ערבוב</span> בין הצירים</li>
+      </ul>
+    </div>
+    <div class="anim-wrap">
+      <canvas id="c_scale" width="300" height="260"></canvas>
+      <div class="anim-label">[[2,0],[0,2]]</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 5: סיבוב ══ -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <span class="slide-tag">📐 דוגמה 2</span>
+    <span class="slide-num">5 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>סיבוב <span class="accent">(Rotation)</span></h2>
+      <div class="divider right"></div>
+      <p>המטריצה מסובבת את כל המרחב סביב הראשית.<br>שים לב לסמן הזהוב — הוא עוקב אחרי הפינה.</p>
+      <div class="mat-display" style="justify-content:flex-end; font-size:14px;">
+        <span class="mat-bracket" style="font-size:2.5rem;">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell" style="font-size:14px; color:#93c5fd;">cosθ</div>
+          <div class="mat-cell" style="font-size:14px; color:#f87171;">-sinθ</div>
+          <div class="mat-cell" style="font-size:14px; color:#93c5fd;">sinθ</div>
+          <div class="mat-cell" style="font-size:14px; color:#86efac;">cosθ</div>
+        </div>
+        <span class="mat-bracket" style="font-size:2.5rem;">]</span>
+      </div>
+      <ul class="bullets">
+        <li>האורכים נשמרים — רק הכיוון משתנה</li>
+        <li>הסיבוב הוא <span class="accent">סביב הראשית</span> — תמיד</li>
+      </ul>
+    </div>
+    <div class="anim-wrap">
+      <canvas id="c_rotate" width="300" height="260"></canvas>
+      <div class="anim-label">[[cos60°, -sin60°],[sin60°, cos60°]]</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 6: גזירה ══ -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="slide-tag">📐 דוגמה 3</span>
+    <span class="slide-num">6 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>גזירה / הטייה <span class="accent">(Shear)</span></h2>
+      <div class="divider right"></div>
+      <p>הציר האנכי נטה — הציר האופקי נשאר.<br>ריבוע הופך למקבילית.</p>
+      <div class="mat-display" style="justify-content:flex-end;">
+        <span class="mat-bracket">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell">1</div>
+          <div class="mat-cell" style="color:#fbbf24;">1.5</div>
+          <div class="mat-cell">0</div>
+          <div class="mat-cell">1</div>
+        </div>
+        <span class="mat-bracket">]</span>
+      </div>
+      <ul class="bullets">
+        <li>הערך <span class="gold">1.5</span> = כמה e₂ "נשפך" לכיוון e₁</li>
+        <li>שימושי בגרפיקה ממוחשבת — אפקט הטייה</li>
+      </ul>
+    </div>
+    <div class="anim-wrap">
+      <canvas id="c_shear" width="300" height="260"></canvas>
+      <div class="anim-label">[[1, 1.5],[0, 1]]</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 7: ההפתעה ══ -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="slide-tag">😮 ההפתעה</span>
+    <span class="slide-num">7 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>מטריצה <span class="accent">ללא מינוסים</span><br>שהופכת את המרחב!</h2>
+      <div class="divider right"></div>
+      <p>כל הערכים חיוביים — ובכל זאת המרחב מתהפך.<br>שים לב לסמן הזהוב: הוא עובר לצד <span class="red">הנגדי</span>.</p>
+      <div class="mat-display" style="justify-content:flex-end;">
+        <span class="mat-bracket">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell">1</div>
+          <div class="mat-cell">2</div>
+          <div class="mat-cell">3</div>
+          <div class="mat-cell">1</div>
+        </div>
+        <span class="mat-bracket">]</span>
+      </div>
+      <div class="card gold">
+        <p style="font-size:19px;">הדטרמיננטה שלילית → המרחב התהפך.<br>
+        <span class="dim">det = 1·1 - 2·3 = <span class="red">-5</span></span></p>
+      </div>
+    </div>
+    <div class="anim-wrap">
+      <canvas id="c_flip" width="300" height="260"></canvas>
+      <div class="anim-label">[[1, 2],[3, 1]] — det = -5</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 8: מטריצה סינגולרית ══ -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="slide-tag">⚠️ מקרה קיצוני</span>
+    <span class="slide-num">8 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>מטריצה סינגולרית —<br><span class="red">המרחב מתמוטט לקו</span></h2>
+      <div class="divider right"></div>
+      <p>כל מישור שלם נדחס לקו אחד.<br>אי אפשר לחזור — המידע אבד.</p>
+      <div class="mat-display" style="justify-content:flex-end;">
+        <span class="mat-bracket">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell" style="color:#f87171;">2</div>
+          <div class="mat-cell" style="color:#f87171;">3</div>
+          <div class="mat-cell" style="color:#f87171;">2</div>
+          <div class="mat-cell" style="color:#f87171;">3</div>
+        </div>
+        <span class="mat-bracket">]</span>
+      </div>
+      <ul class="bullets">
+        <li>det = 0 → אין הופכי</li>
+        <li>שתי שורות <span class="red">תלויות לינארית</span></li>
+        <li>הדחיסה היא בלתי הפיכה</li>
+      </ul>
+    </div>
+    <div class="anim-wrap">
+      <canvas id="c_sing" width="300" height="260"></canvas>
+      <div class="anim-label">[[2,3],[2,3]] — det = 0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 9: כפל מטריצות ══ -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="slide-tag">🔗 כפל מטריצות</span>
+    <span class="slide-num">9 / 12</span>
+  </div>
+  <div class="slide-body right" style="justify-content:center; gap:24px;">
+    <h2>כפל מטריצות = <span class="accent">שרשור שני עיוותים</span></h2>
+    <div class="divider right"></div>
+    <ul class="bullets">
+      <li>M₁ מעוות את המרחב → M₂ מעוות את התוצאה</li>
+      <li>M₂ · M₁ = <span class="accent">עיוות אחד משולב</span></li>
+      <li>הסדר חשוב: M₂·M₁ ≠ M₁·M₂</li>
+      <li>כמו ללבוש גרביים ואחר כך נעליים — <span class="gold">הסדר קובע</span></li>
+    </ul>
+    <div class="card purple" style="max-width:780px;">
+      <p style="font-size:20px;">
+        <strong style="color:#818cf8;">הדגמה:</strong> סיבוב 90° ואחר כך שיקוף Y
+        נותנים תוצאה שונה מ-שיקוף Y ואחר כך סיבוב 90°.<br>
+        <span class="dim">הוכח זאת עם התלמידים — ובדוק עם הכלי.</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 10: גשר לשטוחלנדיה ══ -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="slide-tag">🗺️ גשר לשיעור</span>
+    <span class="slide-num">10 / 12</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1; text-align:right; display:flex; flex-direction:column; gap:20px;">
+      <h2>לכן לימדנו<br><span class="accent">עם האות F</span></h2>
+      <div class="divider right"></div>
+      <ul class="bullets">
+        <li>F היא א-סימטרית — מיד רואים מה קרה</li>
+        <li>הגריד מראה את <span class="accent">עיוות המרחב</span> — לא רק נקודה</li>
+        <li>8 מכונות = 8 מטריצות עם שמות</li>
+        <li>התלמיד גורר e₁, e₂ — ומרגיש את ההשפעה</li>
+      </ul>
+      <div class="card gold" style="margin-top:8px;">
+        <p style="font-size:19px;">
+          שטוחלנדיה היא <strong style="color:#fbbf24;">אותו רעיון בדיוק</strong> —<br>
+          עם עלילה ומוטיבציה לגיל 13.
+        </p>
+      </div>
+    </div>
+    <div style="flex:0 0 300px; display:flex; flex-direction:column; gap:16px; align-items:center;">
+      <div style="font-size:80px;">🏙️</div>
+      <p class="dim" style="text-align:center; font-size:15px;">
+        flatland.html<br>
+        4 שלבים אינטראקטיביים
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 11: מפת השיעורים ══ -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <span class="slide-tag">📋 מפת השיעורים</span>
+    <span class="slide-num">11 / 12</span>
+  </div>
+  <div class="slide-body right" style="justify-content:center; gap:22px;">
+    <h2>מה התלמידים לומדים — <span class="accent">3 שיעורים</span></h2>
+    <div class="divider right"></div>
+    <div style="display:flex; flex-direction:column; gap:14px; width:100%; max-width:900px;">
+      <div class="card purple">
+        <h3>שיעור 1 — ספר המתכונים</h3>
+        <p style="font-size:18px; color:#cbd5e1;">מטריצה כטבלת ארגון. בסיס לכפל מטריצות.</p>
+      </div>
+      <div class="card purple">
+        <h3>שיעור 2 — שטוחלנדיה <span class="dim">(זה מה שרואים כאן)</span></h3>
+        <p style="font-size:18px; color:#cbd5e1;">מטריצה כטרנספורמציה גיאומטרית. F, 8 מכונות, כפל = שרשור. קישור לגרפיקה ורובוטיקה.</p>
+      </div>
+      <div class="card purple">
+        <h3>שיעור 3 — זיהוי פנים</h3>
+        <p style="font-size:18px; color:#cbd5e1;">מטריצה כמודל AI. כל פנים = שורה. זיהוי = מרחק בין שורות.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 12: שאלות נפוצות ══ -->
+<div class="slide" id="s12">
+  <div class="slide-header">
+    <span class="slide-tag">❓ שאלות שתלמידים ישאלו</span>
+    <span class="slide-num">12 / 12</span>
+  </div>
+  <div class="slide-body right" style="justify-content:center; gap:18px;">
+    <h2>תשובות מוכנות</h2>
+    <div class="divider right"></div>
+    <div style="display:flex; flex-direction:column; gap:12px; width:100%; max-width:900px;">
+      <div class="card">
+        <h3 style="color:#fbbf24;">"למה (0,0) תמיד נשארת במקום?"</h3>
+        <p style="font-size:18px; color:#cbd5e1;">כי y = A·0 = 0 תמיד. זה נובע ישירות מחוקי כפל המטריצות.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:#fbbf24;">"למה הסדר חשוב בכפל?"</h3>
+        <p style="font-size:18px; color:#cbd5e1;">כי כל מטריצה מעוותת מרחב שכבר עוות. העיוות השני פועל על תוצאת הראשון.</p>
+      </div>
+      <div class="card">
+        <h3 style="color:#fbbf24;">"מה זה מטריצה סינגולרית?"</h3>
+        <p style="font-size:18px; color:#cbd5e1;">מטריצה שמוחקת מידע — מרחב שלם מתמוטט לקו. אין הופכי כי אי אפשר לשחזר.</p>
+      </div>
+    </div>
+    <p class="dim" style="margin-top:8px;">כעת פתחו את שטוחלנדיה — flatland.html</p>
+  </div>
+</div>
+
+</div><!-- /stage -->
+
+<div id="nav-bar">
+  <button id="btn-prev" onclick="goSlide(cur-1)" disabled>→ אחורה</button>
+  <span id="slide-counter">1 / 12</span>
+  <button id="btn-next" onclick="goSlide(cur+1)">קדימה ←</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// ניווט
+// ══════════════════════════════════════════
+const TOTAL = 12;
+let cur = 1;
+
+function goSlide(n) {
+  n = Math.max(1, Math.min(TOTAL, n));
+  document.getElementById('s' + cur).classList.remove('active');
+  cur = n;
+  document.getElementById('s' + cur).classList.add('active');
+  document.getElementById('slide-counter').textContent = cur + ' / ' + TOTAL;
+  document.getElementById('btn-prev').disabled = cur === 1;
+  document.getElementById('btn-next').disabled = cur === TOTAL;
+  document.getElementById('progress').style.width = ((cur / TOTAL) * 100) + '%';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft'  || e.key === 'PageDown') goSlide(cur + 1);
+  if (e.key === 'ArrowRight' || e.key === 'PageUp')   goSlide(cur - 1);
+  if (e.key === 'Home') goSlide(1);
+  if (e.key === 'End')  goSlide(TOTAL);
+});
+
+function scaleStage() {
+  const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  document.getElementById('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize', scaleStage);
+scaleStage();
+document.getElementById('progress').style.width = (1 / TOTAL * 100) + '%';
+
+// ══════════════════════════════════════════
+// אנימציות גריד
+// ══════════════════════════════════════════
+const W = 300, H = 260, OX = W/2, OY = H/2, GRID = 28, N = 4;
+const COL_ORIG = 'rgba(226,232,240,0.3)';
+const COL_AX_O = 'rgba(226,232,240,0.55)';
+const COL_TRANS = '#6366f1';
+const COL_AX_T  = '#818cf8';
+const COL_MARK  = '#fbbf24';
+
+function toScr(x, y) { return [OX + x*GRID, OY - y*GRID]; }
+function applyMat(m, x, y) {
+  return [m[0][0]*x + m[0][1]*y, m[1][0]*x + m[1][1]*y];
+}
+function lerpMat(m, t) {
+  return [
+    [1 + (m[0][0]-1)*t,     m[0][1]*t       ],
+    [    m[1][0]*t,      1 + (m[1][1]-1)*t  ]
+  ];
+}
+
+function drawGridAnim(ctx, mat, color, axColor) {
+  for (let gy = -N; gy <= N; gy++) {
+    ctx.beginPath();
+    for (let gx = -N; gx <= N; gx++) {
+      const [tx,ty] = applyMat(mat, gx, gy);
+      const [sx,sy] = toScr(tx, ty);
+      gx === -N ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle = gy === 0 ? axColor : color;
+    ctx.lineWidth = gy === 0 ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+  for (let gx = -N; gx <= N; gx++) {
+    ctx.beginPath();
+    for (let gy = -N; gy <= N; gy++) {
+      const [tx,ty] = applyMat(mat, gx, gy);
+      const [sx,sy] = toScr(tx, ty);
+      gy === -N ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle = gx === 0 ? axColor : color;
+    ctx.lineWidth = gx === 0 ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+}
+
+function drawMark(ctx, mat, gx, gy, col) {
+  const [tx,ty] = applyMat(mat, gx, gy);
+  const [sx,sy] = toScr(tx, ty);
+  ctx.beginPath(); ctx.arc(sx,sy,5,0,Math.PI*2);
+  ctx.fillStyle = col; ctx.fill();
+}
+
+function runAnim(canvasId, targetMat, dur=2000, pause=700) {
+  const cv = document.getElementById(canvasId);
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const id = [[1,0],[0,1]];
+  let phase = 'fwd', phaseStart = null;
+
+  function frame(ts) {
+    if (!phaseStart) phaseStart = ts;
+    const el = ts - phaseStart;
+    let t = 0;
+    if (phase === 'fwd') {
+      t = Math.min(el/dur, 1);
+      if (t >= 1) { phase='hold1'; phaseStart=ts; }
+    } else if (phase === 'hold1') {
+      t = 1;
+      if (el >= pause) { phase='bwd'; phaseStart=ts; }
+    } else if (phase === 'bwd') {
+      t = 1 - Math.min(el/dur, 1);
+      if (t <= 0) { phase='hold0'; phaseStart=ts; }
+    } else {
+      t = 0;
+      if (el >= pause) { phase='fwd'; phaseStart=ts; }
+    }
+    const te = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    const mat = lerpMat(targetMat, te);
+
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,W,H);
+    drawGridAnim(ctx, id,  COL_ORIG, COL_AX_O);
+    drawGridAnim(ctx, mat, COL_TRANS, COL_AX_T);
+    drawMark(ctx, id,  -2, 2, 'rgba(226,232,240,0.4)');
+    drawMark(ctx, mat, -2, 2, COL_MARK);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+const ang = 60 * Math.PI/180;
+
+// הפעל את כל האנימציות
+runAnim('c_intro',  [[1.8, 0.3],[0.2, 1.6]]);
+runAnim('c_scale',  [[2,0],[0,2]]);
+runAnim('c_rotate', [[Math.cos(ang),-Math.sin(ang)],[Math.sin(ang),Math.cos(ang)]]);
+runAnim('c_shear',  [[1,1.5],[0,1]]);
+runAnim('c_flip',   [[1,2],[3,1]], 2500);
+runAnim('c_sing',   [[2,3],[2,3]]);
+</script>
+</body>
+</html>

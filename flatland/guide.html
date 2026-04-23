@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מדריך למורה — שטוחלנדיה</title>
+<style>
+  @media print {
+    body { font-size: 11pt; }
+    .no-print { display: none; }
+    h1 { page-break-before: avoid; }
+    .section { page-break-inside: avoid; }
+    .tool-block { page-break-inside: avoid; }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Arial', sans-serif;
+    direction: rtl; color: #1e293b;
+    background: #f8fafc;
+    line-height: 1.7;
+  }
+
+  .page {
+    max-width: 860px; margin: 0 auto;
+    padding: 40px 48px;
+    background: #fff;
+    min-height: 100vh;
+    box-shadow: 0 0 40px rgba(0,0,0,0.08);
+  }
+
+  /* ── כותרת ראשית ── */
+  .doc-header {
+    border-bottom: 4px solid #1d4ed8;
+    padding-bottom: 24px; margin-bottom: 36px;
+  }
+  .doc-header h1 {
+    font-size: 28px; color: #1d4ed8; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .doc-header .sub { font-size: 16px; color: #64748b; }
+  .doc-header .meta {
+    margin-top: 12px; font-size: 13px; color: #94a3b8;
+    display: flex; gap: 24px; flex-wrap: wrap;
+  }
+  .doc-header .meta span::before { content: '▸ '; color: #1d4ed8; }
+
+  /* ── כותרות ── */
+  h2 {
+    font-size: 20px; color: #1e293b; font-weight: 700;
+    margin: 36px 0 12px;
+    padding-right: 12px;
+    border-right: 4px solid #1d4ed8;
+  }
+  h3 {
+    font-size: 16px; color: #334155; font-weight: 700;
+    margin: 22px 0 8px;
+  }
+  h4 {
+    font-size: 14px; color: #64748b; font-weight: 600;
+    margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  p { font-size: 14px; color: #334155; margin-bottom: 10px; }
+
+  /* ── כרטיס כלי ── */
+  .tool-block {
+    background: #f1f5f9; border-radius: 12px;
+    padding: 24px 28px; margin: 20px 0;
+    border: 1px solid #e2e8f0;
+  }
+  .tool-block.demo { background: #fefce8; border-color: #fde047; }
+  .tool-block.game { background: #f0fdf4; border-color: #86efac; }
+
+  .tool-title {
+    font-size: 17px; font-weight: 700; color: #1d4ed8;
+    margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tool-title.gold { color: #d97706; }
+  .tool-title.green { color: #16a34a; }
+  .tool-file {
+    font-size: 12px; color: #94a3b8; font-family: monospace;
+    margin-bottom: 16px; direction: ltr; text-align: right;
+  }
+
+  /* ── תגיות ── */
+  .tag {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; margin-left: 6px;
+  }
+  .tag.blue  { background: #dbeafe; color: #1d4ed8; }
+  .tag.gold  { background: #fef3c7; color: #d97706; }
+  .tag.green { background: #dcfce7; color: #16a34a; }
+  .tag.red   { background: #fee2e2; color: #dc2626; }
+  .tag.gray  { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+  /* ── שלב ── */
+  .step {
+    background: #fff; border-radius: 8px;
+    padding: 16px 20px; margin: 12px 0;
+    border: 1px solid #e2e8f0;
+  }
+  .step-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #1d4ed8; color: #fff;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-name { font-size: 15px; font-weight: 700; color: #1e293b; }
+
+  /* ── רשימות ── */
+  ul.bullets { padding-right: 20px; margin: 8px 0; }
+  ul.bullets li {
+    font-size: 14px; color: #334155; margin-bottom: 6px;
+    list-style: none; padding-right: 16px; position: relative;
+  }
+  ul.bullets li::before {
+    content: '▸'; color: #1d4ed8;
+    position: absolute; right: 0;
+  }
+
+  /* ── קופסת ידע ── */
+  .insight-box {
+    background: #eff6ff; border-right: 4px solid #1d4ed8;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 14px 0;
+  }
+  .insight-box .label {
+    font-size: 11px; font-weight: 700; color: #1d4ed8;
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .insight-box ul { padding-right: 16px; }
+  .insight-box li {
+    font-size: 13px; color: #1e3a8a; margin-bottom: 4px;
+    list-style: none; padding-right: 14px; position: relative;
+  }
+  .insight-box li::before { content: '✓'; color: #1d4ed8; position: absolute; right: 0; }
+
+  /* ── קופסת דיון ── */
+  .discussion-box {
+    background: #fefce8; border-right: 4px solid #f59e0b;
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin: 14px 0;
+  }
+  .discussion-box .label {
+    font-size: 11px; font-weight: 700; color: #d97706;
+    margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .discussion-box p { font-size: 14px; color: #78350f; margin: 0; }
+
+  /* ── טבלאות ── */
+  table {
+    width: 100%; border-collapse: collapse;
+    margin: 14px 0; font-size: 13px;
+  }
+  th {
+    background: #1e293b; color: #f1f5f9;
+    padding: 10px 14px; text-align: right; font-weight: 600;
+  }
+  td { padding: 9px 14px; border-bottom: 1px solid #e2e8f0; color: #334155; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  tr:hover td { background: #eff6ff; }
+
+  /* ── מטריצה ── */
+  .mat-wrap {
+    display: flex; gap: 32px; flex-wrap: wrap;
+    margin: 16px 0; direction: ltr;
+  }
+  .mat-card {
+    background: #1e293b; border-radius: 10px;
+    padding: 16px 20px; text-align: center; min-width: 180px;
+  }
+  .mat-card .round-label {
+    font-size: 12px; color: #94a3b8; margin-bottom: 10px;
+  }
+  .mat-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 4px; margin-bottom: 10px;
+  }
+  .mat-cell {
+    background: #0f172a; color: #fbbf24;
+    font-family: monospace; font-size: 20px; font-weight: 700;
+    padding: 8px; border-radius: 4px; text-align: center;
+  }
+  .mat-notation {
+    font-size: 11px; color: #64748b;
+    font-family: monospace; direction: rtl;
+    text-align: right; line-height: 1.6;
+  }
+
+  /* ── כוכבים ── */
+  .stars-table td:last-child { font-size: 16px; }
+
+  /* ── קוד ── */
+  code {
+    background: #1e293b; color: #86efac;
+    font-family: monospace; font-size: 13px;
+    padding: 2px 8px; border-radius: 4px;
+  }
+
+  /* ── הפרדה ── */
+  hr { border: none; border-top: 2px solid #e2e8f0; margin: 32px 0; }
+
+  /* ── כפתור הדפסה ── */
+  .print-btn {
+    position: fixed; top: 20px; left: 20px;
+    background: #1d4ed8; color: #fff; border: none;
+    border-radius: 8px; padding: 10px 20px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    font-family: Arial; direction: rtl;
+    z-index: 100;
+  }
+  .print-btn:hover { background: #1e40af; }
+
+  /* ── תוכן עניינים ── */
+  .toc {
+    background: #f1f5f9; border-radius: 10px;
+    padding: 20px 24px; margin-bottom: 32px;
+  }
+  .toc h3 { font-size: 14px; color: #64748b; margin-bottom: 10px; }
+  .toc ol { padding-right: 20px; }
+  .toc li { font-size: 13px; color: #1d4ed8; margin-bottom: 4px; }
+  .toc a { color: #1d4ed8; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()">🖨️ הדפס / שמור PDF</button>
+
+<div class="page">
+
+  <!-- כותרת -->
+  <div class="doc-header">
+    <h1>🗺️ מדריך למורה — שטוחלנדיה</h1>
+    <div class="sub">המכונות שמשנות צורות במישור</div>
+    <div class="meta">
+      <span>קהל: מחוננים גיל 13</span>
+      <span>שיעור 2–3 מתוך 3 על מטריצות</span>
+      <span>משך: 90 דקות</span>
+    </div>
+  </div>
+
+  <!-- תוכן עניינים -->
+  <div class="toc no-print">
+    <h3>תוכן עניינים</h3>
+    <ol>
+      <li><a href="#overview">סקירה כללית</a></li>
+      <li><a href="#flatland">flatland.html — 4 שלבים</a></li>
+      <li><a href="#demo">flatland_demo.html — הדגמת מורה</a></li>
+      <li><a href="#game">flatland_game.html — תחרות</a></li>
+      <li><a href="#schedule">סדר השיעור המומלץ</a></li>
+      <li><a href="#answers">תשובות</a></li>
+    </ol>
+  </div>
+
+  <!-- סקירה כללית -->
+  <h2 id="overview">סקירה כללית</h2>
+
+  <table>
+    <tr>
+      <th>קובץ</th>
+      <th>תפקיד</th>
+      <th>זמן</th>
+    </tr>
+    <tr>
+      <td><code>flatland.html</code></td>
+      <td>כלי ראשי — 4 שלבים אינטראקטיביים</td>
+      <td>~35 דק'</td>
+    </tr>
+    <tr>
+      <td><code>flatland_demo.html</code></td>
+      <td>הדגמת מורה — כפל מטריצות</td>
+      <td>~10 דק'</td>
+    </tr>
+    <tr>
+      <td><code>flatland_game.html</code></td>
+      <td>תחרות תלמידים — 3 סיבובים</td>
+      <td>~15 דק'</td>
+    </tr>
+    <tr>
+      <td><code>flatland_slides.html</code></td>
+      <td>מצגת השיעור — 21 שקפים</td>
+      <td>לאורך כל השיעור</td>
+    </tr>
+  </table>
+
+  <p>כתובות הכלים: <code>https://meir.world/matrix/flatland/</code></p>
+
+  <hr>
+
+  <!-- flatland.html -->
+  <h2 id="flatland">flatland.html — הכלי הראשי</h2>
+
+  <!-- שלב 1 -->
+  <div class="tool-block">
+    <div class="tool-title">שלב 1 — וקטור יחידה</div>
+    <div class="tool-file">flatland.html → שלב 1</div>
+
+    <h4>מה התלמיד עושה</h4>
+    <p>מזיז שני סליידרים — אחד לכיוון (0°–360°) ואחד לגודל (0×–3×). רואה חץ זזה על מעגל היחידה.</p>
+
+    <h4>מטרת השלב</h4>
+    <p>להפריד בין שני מושגים שנראים מאוחדים — כיוון וגודל. תלמידים רבים חושבים שוקטור הוא "נקודה". כאן הם מגלים שוקטור = כיוון + גודל בנפרד.</p>
+
+    <div class="insight-box">
+      <div class="label">💡 ידע אינטואיטיבי שנרכש</div>
+      <ul>
+        <li>אפשר לשנות כיוון בלי לשנות גודל, ולהפך</li>
+        <li>מעגל היחידה = כל הכיוונים האפשריים כשהגודל קבוע = 1</li>
+        <li>"לך 3 צעדים צפונה" = גודל 3, כיוון צפון — שני דברים נפרדים</li>
+      </ul>
+    </div>
+
+    <div class="discussion-box">
+      <div class="label">💬 שאלת דיון מומלצת</div>
+      <p>"כמה מספרים צריך כדי לתאר כיוון במישור? כמה כדי לתאר וקטור שלם?"</p>
+    </div>
+  </div>
+
+  <!-- שלב 2 -->
+  <div class="tool-block">
+    <div class="tool-title">שלב 2 — שני וקטורים שולטים על המרחב</div>
+    <div class="tool-file">flatland.html → שלב 2</div>
+
+    <h4>מה התלמיד עושה</h4>
+    <p>גורר את e₁ (כחול) על מעגל היחידה — ורשת הצירים כולה מתעוותת בזמן אמת. לאחר לחיצת "הוסף e₂" — גורר גם את e₂ (ירוק).</p>
+
+    <h4>מטרת השלב</h4>
+    <p>להבין ש-e₁ ו-e₂ הם לא רק שני חצים — הם <strong>מגדירים את כל המרחב</strong>. כל נקודה בשטוחלנדיה נמדדת ביחס אליהם.</p>
+
+    <div class="insight-box">
+      <div class="label">💡 ידע אינטואיטיבי שנרכש</div>
+      <ul>
+        <li>e₁ שולט על כל "הציר האופקי" — שנה אותו, כל שורה בגריד זזה</li>
+        <li>e₂ שולט על כל "הציר האנכי" — שנה אותו, כל עמודה זזה</li>
+        <li>מי ששולט בשני הכיוונים הבסיסיים — שולט בכל שטוחלנדיה</li>
+        <li>כל נקודה = "כמה e₁ + כמה e₂"</li>
+      </ul>
+    </div>
+
+    <div class="discussion-box">
+      <div class="label">💬 שאלת דיון מומלצת</div>
+      <p>"מה קורה אם e₁ ו-e₂ מצביעים לאותו כיוון? האם עדיין אפשר להגיע לכל נקודה?"</p>
+    </div>
+  </div>
+
+  <!-- שלב 3 -->
+  <div class="tool-block">
+    <div class="tool-title">שלב 3 — האות F מתעוותת</div>
+    <div class="tool-file">flatland.html → שלב 3</div>
+
+    <h4>מה התלמיד עושה</h4>
+    <p>לוחץ על אחד מ-6 כפתורי עיוות (סיבוב, מתיחה, כיווץ, שיקוף Y, גזירה, היפוך). רואה F מקורית אפורה ו-F מעוותת כחולה כהה. 5 נקודות אדומות מחוברות לראשית הצירים בקווים מקווקווים.</p>
+
+    <div class="insight-box">
+      <div class="label">💡 ידע אינטואיטיבי שנרכש</div>
+      <ul>
+        <li>F לא זזה "בעצמה" — היא זזה כי <strong>המרחב שסביבה</strong> זזה</li>
+        <li>ראשית הצירים (0,0) <strong>תמיד נשארת במקום</strong> — בכל עיוות, ללא יוצא מן הכלל</li>
+        <li>הנקודות האדומות מראות: קואורדינטות ביחס לרחובות נשארות זהות</li>
+        <li>זוהי טרנספורמציה לינארית: קווים נשארים קווים, רשת הצירים נשארת שווה-מרחקים</li>
+      </ul>
+    </div>
+
+    <div class="discussion-box">
+      <div class="label">💬 שאלת דיון מומלצת</div>
+      <p>"מה משותף לכל 6 העיוותים? מה <strong>תמיד</strong> נשאר קבוע?"</p>
+    </div>
+  </div>
+
+  <!-- שלב 4 -->
+  <div class="tool-block">
+    <div class="tool-title">שלב 4 — 8 המכונות</div>
+    <div class="tool-file">flatland.html → שלב 4</div>
+
+    <h4>מה התלמיד עושה</h4>
+    <p>לוחץ על אחד מ-8 "כפתורי מכונה". כל כפתור מציג שם, מטריצה 2×2, ו-F מתעוותת בהתאם.</p>
+
+    <table>
+      <tr><th>מכונה</th><th style="direction:ltr; text-align:center;">מטריצה</th></tr>
+      <tr><td>זהות</td><td style="direction:ltr; font-family:monospace;">[[1,0],[0,1]]</td></tr>
+      <tr><td>סיבוב 90°</td><td style="direction:ltr; font-family:monospace;">[[0,−1],[1,0]]</td></tr>
+      <tr><td>מתיחה ×2</td><td style="direction:ltr; font-family:monospace;">[[2,0],[0,2]]</td></tr>
+      <tr><td>שיקוף Y</td><td style="direction:ltr; font-family:monospace;">[[−1,0],[0,1]]</td></tr>
+      <tr><td>שיקוף X</td><td style="direction:ltr; font-family:monospace;">[[1,0],[0,−1]]</td></tr>
+      <tr><td>היפוך</td><td style="direction:ltr; font-family:monospace;">[[−1,0],[0,−1]]</td></tr>
+      <tr><td>גזירה X (הטייה)</td><td style="direction:ltr; font-family:monospace;">[[1,2],[0,1]]</td></tr>
+      <tr><td>גזירה Y</td><td style="direction:ltr; font-family:monospace;">[[1,0],[2,1]]</td></tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="label">💡 ידע אינטואיטיבי שנרכש</div>
+      <ul>
+        <li>מטריצה = "מתכון" לעיוות — שתי עמודות, שני כיוונים חדשים</li>
+        <li>עמודה ראשונה = לאן e₁ הולך; עמודה שנייה = לאן e₂ הולך</li>
+        <li>אפס בעמודה = הכיוון לא "זז" באותו ציר</li>
+        <li>מינוס = הכיוון התהפך</li>
+      </ul>
+    </div>
+
+    <div class="discussion-box">
+      <div class="label">💬 שאלת דיון מומלצת</div>
+      <p>"בלי להסתכל בשם — תנסו לנחש מה כל מכונה עושה רק מהמטריצה."</p>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- flatland_demo.html -->
+  <h2 id="demo">flatland_demo.html — הדגמת המורה</h2>
+
+  <div class="tool-block demo">
+    <div class="tool-title gold">⚙️ הדגמת כפל מטריצות</div>
+    <div class="tool-file">flatland_demo.html — פתוח על המסך הגדול</div>
+
+    <p>כלי של 5 צעדים שהמורה מפעיל בכיתה. דוגמה קבועה: <strong>שיקוף Y → מתיחה ×2</strong>.</p>
+    <p>ניווט: חצים ← → במקלדת, או כפתורי "קדימה / אחורה".</p>
+
+    <table>
+      <tr><th>צעד</th><th>מה מוצג</th><th>מה המורה אומר</th></tr>
+      <tr>
+        <td>1</td>
+        <td>F מקורית + מטריצת שיקוף Y</td>
+        <td>"זו מכונה ראשונה — שיקוף Y. המטריצה שלה מוצגת."</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>F כתומה אחרי שיקוף Y</td>
+        <td>"הנה מה שקרה. הכיוונים שינו כיוון — F הפכה."</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>F כחולה אחרי מתיחה ×2</td>
+        <td>"עכשיו מכונה שנייה — מתיחה כפולה. F גדלה פי 2."</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>חישוב כפל המטריצות</td>
+        <td>"שתי מכונות = מטריצה אחת. נחשב יחד."</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>F ישירות לתוצאה הסופית</td>
+        <td>"מכונה אחת עושה את הכל בבת אחת!"</td>
+      </tr>
+    </table>
+
+    <div class="insight-box">
+      <div class="label">💡 ידע אינטואיטיבי שנרכש</div>
+      <ul>
+        <li>כפל מטריצות = מיזוג פעולות למכונה אחת</li>
+        <li>כל תא במטריצה התוצאה = שורה × עמודה</li>
+        <li>הסדר חשוב: M₂ × M₁ ≠ M₁ × M₂</li>
+      </ul>
+    </div>
+
+    <h4>חישוב מלא — M₂ (מתיחה ×2) × M₁ (שיקוף Y)</h4>
+    <div style="direction:ltr; font-family:monospace; background:#1e293b; color:#86efac; padding:14px 18px; border-radius:8px; font-size:13px; line-height:2;">
+      A(1,1) = 2×(−1) + 0×0 = <strong style="color:#fbbf24;">−2</strong><br>
+      A(1,2) = 2×0   + 0×1 = <strong style="color:#fbbf24;"> 0</strong><br>
+      A(2,1) = 0×(−1) + 2×0 = <strong style="color:#fbbf24;"> 0</strong><br>
+      A(2,2) = 0×0   + 2×1 = <strong style="color:#fbbf24;"> 2</strong>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- flatland_game.html -->
+  <h2 id="game">flatland_game.html — תחרות התלמידים</h2>
+
+  <div class="tool-block game">
+    <div class="tool-title green">🏆 תחרות — מצא את המטריצה</div>
+    <div class="tool-file">flatland_game.html — תלמידים סורקים QR</div>
+
+    <p>משחק של 3 סיבובים. שעון מצטבר על פני כל 3 הסיבובים. כל תלמיד משחק בקצב שלו — המורה מכריז על סיום בעל פה.</p>
+
+    <h4>מה התלמיד עושה בכל סיבוב</h4>
+    <ul class="bullets">
+      <li>רואה F מקורית (אפורה) ו-F יעד (כחולה) — תוצאה של שתי מכונות נסתרות</li>
+      <li>ממלא 4 תאים של מטריצה ריקה</li>
+      <li>לוחץ "בדוק" (או Enter) — תאים נסמנים ירוק/אדום</li>
+      <li>עם פתרון נכון — מעבר אוטומטי לסיבוב הבא</li>
+    </ul>
+
+    <h4>מערכת הרמזים</h4>
+    <table>
+      <tr><th>רמז</th><th>מה הוא נותן</th><th>עלות</th></tr>
+      <tr><td>רמז 1</td><td>טקסט: "הכיוון הראשון e₁ הולך ל-..."</td><td>+15 שניות</td></tr>
+      <tr><td>רמז 2</td><td>טקסט: "הכיוון השני e₂ הולך ל-..."</td><td>+15 שניות</td></tr>
+      <tr><td>רמז 3</td><td>F כתומה של שלב הביניים מופיעה על המסך</td><td>+30 שניות</td></tr>
+    </table>
+
+    <h4>מערכת הכוכבים</h4>
+    <table class="stars-table">
+      <tr><th>רמזים שנלקחו</th><th>כוכבים</th></tr>
+      <tr><td>0 רמזים</td><td>⭐⭐⭐</td></tr>
+      <tr><td>1 רמז</td><td>⭐⭐</td></tr>
+      <tr><td>2+ רמזים</td><td>⭐</td></tr>
+    </table>
+
+    <h4>ניהול התחרות</h4>
+    <ul class="bullets">
+      <li>תלמידים סורקים QR ומתחילים — השעון רץ אוטומטית</li>
+      <li>המורה מכריז "עצור!" אחרי ~15 דקות</li>
+      <li>כל תלמיד מדווח את הזמן הכולל שלו בקול</li>
+      <li>המורה מציג שקף 21 במצגת ועובר על הפתרונות</li>
+    </ul>
+  </div>
+
+  <!-- תשובות התחרות -->
+  <h3>תשובות התחרות</h3>
+
+  <div class="mat-wrap">
+
+    <div class="mat-card">
+      <div class="round-label" style="color:#86efac;">🟢 סיבוב 1 — שיקוף Y + מתיחה ×2</div>
+      <div class="mat-grid">
+        <div class="mat-cell">-2</div>
+        <div class="mat-cell">0</div>
+        <div class="mat-cell">0</div>
+        <div class="mat-cell">2</div>
+      </div>
+      <div class="mat-notation">
+        A(1,1) = -2 &nbsp; A(1,2) = 0<br>
+        A(2,1) = &nbsp;0 &nbsp; A(2,2) = 2
+      </div>
+    </div>
+
+    <div class="mat-card">
+      <div class="round-label" style="color:#fcd34d;">🟡 סיבוב 2 — סיבוב 90° + שיקוף Y</div>
+      <div class="mat-grid">
+        <div class="mat-cell">0</div>
+        <div class="mat-cell">1</div>
+        <div class="mat-cell">1</div>
+        <div class="mat-cell">0</div>
+      </div>
+      <div class="mat-notation">
+        A(1,1) = 0 &nbsp; A(1,2) = 1<br>
+        A(2,1) = 1 &nbsp; A(2,2) = 0
+      </div>
+    </div>
+
+    <div class="mat-card">
+      <div class="round-label" style="color:#f87171;">🔴 סיבוב 3 — סיבוב 90° + גזירה X</div>
+      <div class="mat-grid">
+        <div class="mat-cell">2</div>
+        <div class="mat-cell">-1</div>
+        <div class="mat-cell">1</div>
+        <div class="mat-cell">0</div>
+      </div>
+      <div class="mat-notation">
+        A(1,1) = &nbsp;2 &nbsp; A(1,2) = -1<br>
+        A(2,1) = &nbsp;1 &nbsp; A(2,2) = &nbsp;0
+      </div>
+    </div>
+
+  </div>
+
+  <hr>
+
+  <!-- סדר שיעור -->
+  <h2 id="schedule">סדר השיעור המומלץ</h2>
+
+  <table>
+    <tr><th>זמן</th><th>פעילות</th><th>כלי</th></tr>
+    <tr><td>0–5 דק'</td><td>פתיחת עלילה: שטוחי + שטוח-וייז</td><td>מצגת שקפים 1–4</td></tr>
+    <tr><td>5–15 דק'</td><td>שלב 1: כיוון וגודל</td><td>flatland.html שלב 1</td></tr>
+    <tr><td>15–20 דק'</td><td>דיון</td><td>מצגת שקף 6</td></tr>
+    <tr><td>20–35 דק'</td><td>שלבים 2–3: שני כיוונים + F</td><td>flatland.html שלבים 2–3</td></tr>
+    <tr><td>35–45 דק'</td><td>שלב 4: 8 מכונות</td><td>flatland.html שלב 4</td></tr>
+    <tr><td>45–50 דק'</td><td>דיון: מה משותף לכל המכונות?</td><td>מצגת שקף 11</td></tr>
+    <tr><td>50–55 דק'</td><td>עלילה: מר שטוחי היזם</td><td>מצגת שקפים 12–13</td></tr>
+    <tr><td>55–65 דק'</td><td>הדגמת כפל מטריצות</td><td>flatland_demo.html</td></tr>
+    <tr><td>65–70 דק'</td><td>הסבר: כפל + הסדר חשוב</td><td>מצגת שקפים 14–15</td></tr>
+    <tr><td>70–85 דק'</td><td>תחרות</td><td>flatland_game.html</td></tr>
+    <tr><td>85–90 דק'</td><td>תשובות + סיכום + שאלות לחשיבה</td><td>מצגת שקפים 18–21</td></tr>
+  </table>
+
+  <hr>
+
+  <!-- תשובות לשאלות חשיבה -->
+  <h2 id="answers">שאלות לחשיבה — תשובות למורה</h2>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">?</div>
+      <div class="step-name">"האם תמיד קיימת מכונה הפוכה?"</div>
+    </div>
+    <p><strong>לא תמיד.</strong> מכונה הפוכה קיימת רק אם המטריצה לא "שטחה" את המרחב — כלומר אם שני הכיוונים החדשים לא הפכו מקבילים. אם שתי העמודות מצביעות לאותו כיוון, או אחת הלכה לאפס — כמה נקודות שונות מגיעות לאותו מקום, ואי אפשר לדעת מאיפה באו.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">?</div>
+      <div class="step-name">"איזו מטריצה לא הופכת? מה מיוחד בה?"</div>
+    </div>
+    <p>מטריצה שבה שתי העמודות <strong>מקבילות</strong> (כיוון אחד הוא כפל של השני), או שאחת הולכת לאפס. הן "מוחקות מידע" — כל שורה שלמה במישור מתמוטטת לנקודה אחת. דוגמה:</p>
+    <div style="direction:ltr; font-family:monospace; background:#1e293b; color:#f87171; padding:10px 16px; border-radius:6px; font-size:14px; display:inline-block; margin-top:8px;">
+      [[1, 2], [0, 0]] — כל הציר האנכי מתמוטט לנקודה
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+</body>
+</html>

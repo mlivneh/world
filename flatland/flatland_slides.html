@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>שטוחלנדיה — המכונות שמשנות צורות במישור</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #000; font-family: Arial, sans-serif; }
+
+#stage {
+  width: 1280px; height: 720px;
+  position: absolute; top: 50%; left: 50%;
+  transform-origin: center center;
+}
+.slide {
+  width: 1280px; height: 720px;
+  position: absolute; top: 0; left: 0;
+  display: none; overflow: hidden;
+  background: #0f172a; color: #e2e8f0; direction: rtl;
+}
+.slide.active { display: flex; flex-direction: column; }
+
+.slide-header {
+  background: #1e293b; padding: 18px 50px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 3px solid #fbbf24; flex-shrink: 0;
+}
+.slide-num { font-size: 13px; color: #64748b; direction: ltr; }
+.slide-tag { font-size: 13px; color: #fbbf24; font-weight: 600; }
+
+.slide-body {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 40px 80px; text-align: center; gap: 24px;
+}
+.slide-body.align-right { align-items: flex-start; text-align: right; }
+.slide-body.two-col {
+  flex-direction: row; justify-content: center;
+  align-items: flex-start; gap: 60px; padding: 40px 60px;
+}
+
+h1 { font-size: 52px; color: #f1f5f9; line-height: 1.2; font-weight: 700; }
+h2 { font-size: 38px; color: #f1f5f9; line-height: 1.3; font-weight: 700; }
+h3 { font-size: 28px; color: #fbbf24; font-weight: 600; margin-bottom: 8px; }
+p  { font-size: 24px; color: #cbd5e1; line-height: 1.6; }
+.big { font-size: 32px; color: #e2e8f0; }
+.accent { color: #fbbf24; }
+.blue { color: #93c5fd; }
+.green { color: #86efac; }
+.dim { color: #64748b; font-size: 18px; }
+
+.card {
+  background: #1e293b; border-radius: 16px;
+  padding: 28px 36px; border: 2px solid #334155; text-align: right;
+}
+.card.gold { border-color: #fbbf24; }
+.card.blue-card { border-color: #3b82f6; }
+
+ul.story { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+ul.story li { font-size: 22px; color: #cbd5e1; line-height: 1.5; padding-right: 28px; position: relative; }
+ul.story li::before { content: '▸'; color: #fbbf24; position: absolute; right: 0; }
+
+.qr-block {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  background: #fff; border-radius: 16px; padding: 20px; min-width: 200px;
+}
+.qr-block img { width: 160px; height: 160px; }
+.qr-label { font-size: 14px; color: #1a1a2e; font-weight: 600; direction: ltr; text-align: center; }
+.qr-url { font-size: 11px; color: #64748b; direction: ltr; text-align: center; word-break: break-all; max-width: 160px; }
+
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: #2563eb; color: #fff; border: none; border-radius: 12px;
+  padding: 14px 30px; font-size: 20px; font-weight: 700; cursor: pointer;
+  text-decoration: none; transition: background 0.15s; font-family: Arial;
+}
+.tool-btn:hover { background: #1d4ed8; }
+.tool-btn.green-btn { background: #16a34a; }
+.tool-btn.gold-btn  { background: #d97706; }
+
+table.mat-table { border-collapse: collapse; direction: ltr; margin: 0 auto; }
+table.mat-table th, table.mat-table td {
+  border: 2px solid #334155; padding: 10px 20px; font-size: 18px; text-align: center;
+}
+table.mat-table th { background: #1e293b; color: #fbbf24; font-size: 16px; }
+table.mat-table td { background: #0f172a; color: #e2e8f0; font-family: 'Courier New', monospace; }
+
+.hero-emoji { font-size: 120px; line-height: 1; }
+.med-emoji  { font-size: 64px; line-height: 1; }
+.divider { width: 80px; height: 4px; background: #fbbf24; border-radius: 2px; margin: 0 auto; }
+.divider.right { margin: 8px 0; }
+
+.badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+.badge.story { background: #7c3aed33; color: #c4b5fd; border: 1px solid #7c3aed; }
+.badge.tool  { background: #2563eb33; color: #93c5fd; border: 1px solid #2563eb; }
+.badge.disc  { background: #d9770633; color: #fcd34d; border: 1px solid #d97706; }
+.badge.game  { background: #16a34a33; color: #86efac; border: 1px solid #16a34a; }
+
+#nav-bar {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 12px; align-items: center;
+  background: rgba(0,0,0,0.7); border-radius: 30px; padding: 8px 20px; z-index: 100;
+}
+#nav-bar button {
+  background: #334155; color: #e2e8f0; border: none;
+  border-radius: 8px; padding: 8px 20px; font-size: 16px;
+  cursor: pointer; transition: background 0.15s; font-family: Arial;
+}
+#nav-bar button:hover { background: #475569; }
+#nav-bar button:disabled { opacity: 0.3; cursor: default; }
+#slide-counter { color: #94a3b8; font-size: 14px; min-width: 60px; text-align: center; direction: ltr; }
+
+#progress { position: fixed; top: 0; left: 0; height: 3px; background: #fbbf24; transition: width 0.3s; z-index: 200; }
+#fullscreen-hint {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); color: #64748b; font-size: 12px;
+  padding: 4px 14px; border-radius: 20px; z-index: 100; direction: ltr;
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="fullscreen-hint">F11 = מסך מלא &nbsp;|&nbsp; ← → לניווט</div>
+<div id="stage">
+
+<!-- ══ 1: כותרת ══ -->
+<div class="slide active" id="s1">
+  <div class="slide-header">
+    <span class="slide-tag">🏙️ שטוחלנדיה</span>
+    <span class="slide-num">1 / 20</span>
+  </div>
+  <div class="slide-body">
+    <div class="hero-emoji">🗺️</div>
+    <h1>שטוחלנדיה</h1>
+    <h2 style="color:#fbbf24;font-size:28px;">המכונות שמשנות צורות במישור</h2>
+    <div class="divider"></div>
+    <p class="dim">שיעור 2 — טרנספורמציות לינאריות</p>
+  </div>
+</div>
+
+<!-- ══ 2: מי גר בשטוחלנדיה ══ -->
+<div class="slide" id="s2">
+  <div class="slide-header">
+    <span class="slide-tag">📖 העלילה</span>
+    <span class="slide-num">2 / 20</span>
+  </div>
+  <div class="slide-body two-col">
+    <div style="flex:1;display:flex;flex-direction:column;gap:20px;text-align:right;">
+      <h2>מי גר בשטוחלנדיה?</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>שטוחלנדיה היא <span class="accent">מישור שטוח</span> — שני כיוונים בלבד: <span class="blue">אופקי</span> (ימין-שמאל) ו<span class="green">אנכי</span> (למעלה-למטה)</li>
+        <li>תושביה הם <span class="accent">שטוחלנדים</span> — יצורים שטוחים לגמרי</li>
+        <li>כל שטוחלנד גר בכתובת <span class="accent">(0, 0)</span></li>
+        <li>משרד הפנים לא טרח לתת כתובות — <span class="blue">כולם גרים "כאן"</span></li>
+      </ul>
+    </div>
+    <div style="flex:0 0 260px;display:flex;flex-direction:column;align-items:center;gap:16px;">
+      <div class="med-emoji">🧍</div>
+      <div class="card gold" style="text-align:center;">
+        <p style="font-size:18px;color:#fbbf24;">כתובת מר שטוחי</p>
+        <p style="font-size:48px;font-family:monospace;color:#fff;">(0, 0)</p>
+        <p class="dim">כמו כל השאר</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 3: הבעיה ══ -->
+<div class="slide" id="s3">
+  <div class="slide-header">
+    <span class="slide-tag">📖 הבעיה</span>
+    <span class="slide-num">3 / 20</span>
+  </div>
+  <div class="slide-body two-col">
+    <div style="flex:1;display:flex;flex-direction:column;gap:20px;text-align:right;">
+      <h2>מר שטוחי צריך מונית</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>מר שטוחי רוצה להגיע לחבר שגר ב-<span class="accent">(3, 4)</span></li>
+        <li>בעיה: הנהגים בשטוחלנדיה נוסעים <span class="blue">רק אופקית ואנכית</span> — אין נסיעה באלכסון</li>
+        <li>ללכת ל-(3,4) ישירות? <span style="color:#f87171;">חוצה בתים!</span></li>
+        <li>הנהג שואל: <span class="blue">"מאיפה אתה יוצא?"</span></li>
+        <li>מר שטוחי עונה: <span class="accent">"מ-(0,0) כמובן!"</span> — כמו כולם...</li>
+      </ul>
+    </div>
+    <div style="flex:0 0 260px;display:flex;flex-direction:column;align-items:center;gap:20px;">
+      <div class="med-emoji">🚕</div>
+      <div class="card" style="text-align:center;direction:ltr;">
+        <p style="font-size:16px;color:#94a3b8;margin-bottom:8px;">היעד</p>
+        <p style="font-size:56px;font-family:monospace;color:#fbbf24;">(3, 4)</p>
+        <p style="font-size:16px;color:#94a3b8;margin-top:8px;">אבל מאיפה?!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 4: שטוח-וייז ══ -->
+<div class="slide" id="s4">
+  <div class="slide-header">
+    <span class="slide-tag">💡 הפתרון</span>
+    <span class="slide-num">4 / 20</span>
+  </div>
+  <div class="slide-body two-col">
+    <div style="flex:1;display:flex;flex-direction:column;gap:20px;text-align:right;">
+      <h2>שטוח-וייז 🗺️</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>זוכרים <span class="accent">גיאומטריה של מוניות</span>? רק אופקי ואנכי</li>
+        <li>הפתרון הגאוני: <span class="accent">לסובב את המפה</span> כך שהאלכסון הופך לרחוב אופקי!</li>
+        <li>במקום שהנהג יסע באלכסון — <span class="blue">הרחובות עצמם הופכים לאלכסוניים</span></li>
+        <li>הנהג תמיד נוסע ישר — <span class="green">המפה היא שמסתדרת בשבילו</span></li>
+      </ul>
+      <div class="card gold">
+        <h3>מכונת שטוח-וייז</h3>
+        <p style="font-size:20px;color:#cbd5e1;">מעוותת את <span class="accent">רשת הצירים</span> ומסדרת את המפה מסביב לנהג</p>
+      </div>
+    </div>
+    <div style="flex:0 0 280px;display:flex;flex-direction:column;align-items:center;gap:16px;justify-content:center;">
+      <div style="font-size:90px;">🗺️⚙️</div>
+      <div class="card blue-card" style="text-align:center;">
+        <p style="font-size:16px;color:#93c5fd;">השטוחלנדים קוראים למכונה</p>
+        <p style="font-size:36px;color:#fff;font-weight:700;margin-top:8px;">מטריצה</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 5: כלי שלב 1 ══ -->
+<div class="slide" id="s5">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge tool">🖥️ כלי</span> שלב 1</span>
+    <span class="slide-num">5 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>כיוון וגודל</h2>
+      <div class="divider right"></div>
+      <p>בשטוחלנדיה לא נותנים כתובות — נותנים <span class="accent">כיוון וגודל</span></p>
+      <div class="card gold">
+        <ul class="story">
+          <li>הזיזו את הסליידרים</li>
+          <li>מה ההבדל בין כיוון לגודל?</li>
+          <li>האם אפשר לשנות אחד בלי השני?</li>
+        </ul>
+      </div>
+      <p class="dim">⏱️ 10 דקות</p>
+    </div>
+    <div class="qr-block">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://meir.world/matrix/flatland/flatland.html" alt="QR">
+      <div class="qr-label">שטוחלנדיה — שלב 1</div>
+      <div class="qr-url">meir.world/matrix/flatland/flatland.html</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 6: דיון אחרי שלב 1 ══ -->
+<div class="slide" id="s6">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge disc">💬 דיון</span></span>
+    <span class="slide-num">6 / 20</span>
+  </div>
+  <div class="slide-body align-right" style="justify-content:center;gap:28px;">
+    <h2>מה גילינו?</h2>
+    <div class="divider right"></div>
+    <ul class="story">
+      <li>וקטור = <span class="accent">כיוון</span> + <span class="blue">גודל</span> — שני דברים נפרדים</li>
+      <li>מעגל היחידה — כל הכיוונים האפשריים, גודל = 1</li>
+      <li>שטוחלנד מסביר לנהג: <span class="accent">"לך 3 ימינה ו-4 למעלה"</span></li>
+      <li>אבל מה אם הכיוונים עצמם השתנו?</li>
+    </ul>
+    <div class="card gold" style="margin-top:16px;">
+      <p style="font-size:22px;">שאלה לכיתה: <span class="accent">כמה מידע צריך כדי לתאר כיוון במישור?</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 7: שני הכיוונים הבסיסיים ══ -->
+<div class="slide" id="s7">
+  <div class="slide-header">
+    <span class="slide-tag">📖 הכיוונים הבסיסיים</span>
+    <span class="slide-num">7 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>שני הכיוונים הבסיסיים</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>רשת הצירים של שטוחלנדיה מבוססת על <span class="accent">שני כיוונים</span></li>
+        <li><span class="blue">e₁</span> — הכיוון האופקי (ימין)</li>
+        <li><span class="green">e₂</span> — הכיוון האנכי (למעלה)</li>
+        <li>כל נקודה במרחב = <span class="accent">כמה e₁ + כמה e₂</span></li>
+        <li>מי ששולט בשני הכיוונים — <span class="accent">שולט בכל שטוחלנדיה</span></li>
+      </ul>
+    </div>
+    <div style="flex:0 0 300px;display:flex;flex-direction:column;gap:16px;align-items:center;">
+      <div class="card" style="text-align:center;width:100%;">
+        <p style="color:#93c5fd;font-size:18px;margin-bottom:8px;">כיוון אופקי</p>
+        <p style="font-size:36px;font-family:monospace;color:#93c5fd;direction:ltr;">e₁ = (1, 0)</p>
+      </div>
+      <div class="card" style="text-align:center;width:100%;">
+        <p style="color:#86efac;font-size:18px;margin-bottom:8px;">כיוון אנכי</p>
+        <p style="font-size:36px;font-family:monospace;color:#86efac;direction:ltr;">e₂ = (0, 1)</p>
+      </div>
+      <p class="dim" style="text-align:center;">שנה את הכיוונים — שינית את הכל</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 8: כלי שלבים 2-3 ══ -->
+<div class="slide" id="s8">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge tool">🖥️ כלי</span> שלבים 2–3</span>
+    <span class="slide-num">8 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>גררו את הכיוונים</h2>
+      <div class="divider right"></div>
+      <div class="card gold">
+        <ul class="story">
+          <li><span class="blue">שלב 2:</span> גרור את e₁ — מה קורה לרשת הצירים?</li>
+          <li><span class="green">שלב 3:</span> הוסף e₂ — על מה כל אחד שולט?</li>
+          <li>שים לב לאות F — היא זזה עם <span class="blue">רשת הצירים</span></li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:8px;">
+        <p style="font-size:20px;color:#cbd5e1;">שאלה: <span class="accent">מה נשאר קבוע בכל העיוותים?</span></p>
+      </div>
+      <p class="dim">⏱️ 15 דקות</p>
+    </div>
+    <div class="qr-block">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://meir.world/matrix/flatland/flatland.html" alt="QR">
+      <div class="qr-label">שטוחלנדיה — שלבים 2–3</div>
+      <div class="qr-url">meir.world/matrix/flatland/flatland.html</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 9: מה זה מטריצה ══ -->
+<div class="slide" id="s9">
+  <div class="slide-header">
+    <span class="slide-tag">💡 מטריצה</span>
+    <span class="slide-num">9 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>מטריצה = <span class="accent">טבלת הכיוונים החדשים</span></h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>רוצים לתאר עיוות? פשוט כתבו לאן הלכו e₁ ו-e₂</li>
+        <li>עמודה ראשונה = e₁ החדש</li>
+        <li>עמודה שנייה = e₂ החדש</li>
+        <li>זה כל הסוד של <span class="accent">מטריצה 2×2</span></li>
+      </ul>
+    </div>
+    <div style="flex:0 0 320px;display:flex;flex-direction:column;gap:16px;align-items:center;direction:ltr;">
+      <p style="color:#94a3b8;font-size:16px;">סיבוב 90° — e₁ הולך למעלה, e₂ הולך שמאלה</p>
+      <table class="mat-table">
+        <tr><th>e₁</th><th>e₂</th></tr>
+        <tr><td style="color:#93c5fd;">0</td><td style="color:#86efac;">-1</td></tr>
+        <tr><td style="color:#93c5fd;">1</td><td style="color:#86efac;">0</td></tr>
+      </table>
+      <p style="color:#fbbf24;font-size:20px;font-weight:700;">↕ שתי עמודות = שני כיוונים</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 10: כלי שלב 4 ══ -->
+<div class="slide" id="s10">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge tool">🖥️ כלי</span> שלב 4</span>
+    <span class="slide-num">10 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>⚙️ 8 המכונות</h2>
+      <div class="divider right"></div>
+      <p>לשטוח-וייז יש <span class="accent">8 כפתורים</span> — כל אחד עיוות אחר</p>
+      <div class="card gold">
+        <ul class="story">
+          <li>לחצו על כפתור — ראו מה קורה ל-F</li>
+          <li>מה הקשר בין המטריצה לעיוות?</li>
+          <li>איזה עיוות שומר על <span class="blue">הצורה</span>? איזה לא?</li>
+        </ul>
+      </div>
+      <p class="dim">⏱️ 10 דקות</p>
+    </div>
+    <div class="qr-block">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://meir.world/matrix/flatland/flatland.html" alt="QR">
+      <div class="qr-label">שטוחלנדיה — שלב 4</div>
+      <div class="qr-url">meir.world/matrix/flatland/flatland.html</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 11: דיון מכונות ══ -->
+<div class="slide" id="s11">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge disc">💬 דיון</span></span>
+    <span class="slide-num">11 / 20</span>
+  </div>
+  <div class="slide-body align-right" style="justify-content:center;gap:24px;">
+    <h2>מה משותף לכל המכונות?</h2>
+    <div class="divider right"></div>
+    <ul class="story">
+      <li>ראשית הצירים <span class="accent">(0,0) תמיד נשארת במקום</span> — תמיד!</li>
+      <li>קווים ישרים נשארים ישרים</li>
+      <li>רשת הצירים נשארת <span class="blue">שווה-מרחקים</span></li>
+      <li>זה בדיוק מה שנקרא: <span class="accent">טרנספורמציה לינארית</span></li>
+    </ul>
+    <div class="card gold" style="margin-top:16px;">
+      <p style="font-size:22px;">שאלה: <span class="accent">מה קורה אם לוחצים על שני כפתורים בזו אחר זו?</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 12: מר שטוחי היזם ══ -->
+<div class="slide" id="s12">
+  <div class="slide-header">
+    <span class="slide-tag">📖 הגילוי</span>
+    <span class="slide-num">12 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>מר שטוחי — היזם 💡</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>מר שטוחי הבחין: <span class="accent">הוא לוחץ על כפתור אחר כפתור</span></li>
+        <li>כל נסיעה — שתי הקשות. זה מעייף!</li>
+        <li>הוא שאל: <span class="blue">"האם אפשר למזג שתי מכונות למכונה אחת?"</span></li>
+        <li>אחרי הרבה מחשבה — <span class="accent">הוא גילה שכן!</span></li>
+      </ul>
+    </div>
+    <div style="flex:0 0 280px;display:flex;flex-direction:column;align-items:center;gap:16px;justify-content:center;">
+      <div style="font-size:80px;">🧍💡</div>
+      <div class="card gold" style="text-align:center;">
+        <p style="font-size:18px;color:#fbbf24;">מכונה 1 ואחר כך מכונה 2</p>
+        <p style="font-size:36px;color:#fff;margin:12px 0;">=</p>
+        <p style="font-size:18px;color:#86efac;">מכונה אחת משולבת!</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 13: הדגמת מורה ══ -->
+<div class="slide" id="s13">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge disc">🎓 הדגמה</span> המורה מדגים</span>
+    <span class="slide-num">13 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>איך ממזגים שתי מכונות?</h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>נראה: שיקוף Y ואחר כך מתיחה ×2</li>
+        <li>נחשב יחד את <span class="accent">המטריצה המשולבת</span></li>
+        <li>ונראה שמכונה אחת עושה את הכל</li>
+      </ul>
+      <div class="card" style="direction:ltr;text-align:center;margin-top:8px;">
+        <p style="color:#94a3b8;font-size:16px;margin-bottom:8px;">התוצאה</p>
+        <p style="font-size:28px;font-family:monospace;color:#fbbf24;">[-2 &nbsp; 0]</p>
+        <p style="font-size:28px;font-family:monospace;color:#fbbf24;">[ 0 &nbsp; 2]</p>
+      </div>
+      <p class="dim">⏱️ 10 דקות</p>
+    </div>
+    <div class="qr-block">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://meir.world/matrix/flatland/flatland_demo.html" alt="QR">
+      <div class="qr-label">הדגמת המורה</div>
+      <div class="qr-url">meir.world/matrix/flatland/flatland_demo.html</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 14: כפל מטריצות ══ -->
+<div class="slide" id="s14">
+  <div class="slide-header">
+    <span class="slide-tag">💡 כפל מטריצות</span>
+    <span class="slide-num">14 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>כפל מטריצות = <span class="accent">מיזוג מכונות</span></h2>
+      <div class="divider right"></div>
+      <ul class="story">
+        <li>M₂ × M₁ = המכונה המשולבת</li>
+        <li>כל תא = <span class="blue">שורה × עמודה</span></li>
+        <li>הסדר חשוב! M₂·M₁ ≠ M₁·M₂</li>
+      </ul>
+    </div>
+    <div style="flex:0 0 380px;direction:ltr;display:flex;flex-direction:column;gap:12px;align-items:center;">
+      <p style="color:#94a3b8;font-size:16px;">M₂ × M₁</p>
+      <div style="display:flex;align-items:center;gap:12px;font-size:22px;">
+        <div style="text-align:center;">
+          <p style="color:#94a3b8;font-size:14px;margin-bottom:4px;">מתיחה ×2</p>
+          <span style="font-family:monospace;color:#fcd34d;font-size:20px;">[2 0]<br>[0 2]</span>
+        </div>
+        <span style="color:#64748b;font-size:28px;">×</span>
+        <div style="text-align:center;">
+          <p style="color:#94a3b8;font-size:14px;margin-bottom:4px;">שיקוף Y</p>
+          <span style="font-family:monospace;color:#fcd34d;font-size:20px;">[-1 0]<br>[ 0 1]</span>
+        </div>
+        <span style="color:#64748b;font-size:28px;">=</span>
+        <div style="text-align:center;">
+          <p style="color:#94a3b8;font-size:14px;margin-bottom:4px;">משולבת</p>
+          <span style="font-family:monospace;color:#fbbf24;font-size:20px;font-weight:700;">[-2 0]<br>[ 0 2]</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 15: הסדר חשוב ══ -->
+<div class="slide" id="s15">
+  <div class="slide-header">
+    <span class="slide-tag">⚠️ שימו לב</span>
+    <span class="slide-num">15 / 20</span>
+  </div>
+  <div class="slide-body align-right" style="justify-content:center;gap:24px;">
+    <h2>הסדר <span style="color:#f87171;">חשוב מאוד!</span></h2>
+    <div class="divider right"></div>
+    <ul class="story">
+      <li>סיבוב ואחר כך שיקוף ≠ שיקוף ואחר כך סיבוב</li>
+      <li>M₂ × M₁ — קודם M₁ פועלת, אחר כך M₂</li>
+      <li>כמו לבשת גרביים לפני נעליים — <span class="accent">הסדר קובע!</span></li>
+    </ul>
+    <div class="card gold" style="margin-top:16px;direction:ltr;text-align:center;">
+      <p style="font-size:22px;direction:rtl;color:#cbd5e1;">נסו: סיבוב × שיקוף &nbsp;&nbsp; לעומת &nbsp;&nbsp; שיקוף × סיבוב</p>
+      <p style="font-size:18px;color:#fbbf24;margin-top:8px;">האם הן שוות?</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 16: לפני תחרות ══ -->
+<div class="slide" id="s16">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge game">🏆 תחרות</span> הכנה</span>
+    <span class="slide-num">16 / 20</span>
+  </div>
+  <div class="slide-body" style="gap:28px;">
+    <div class="med-emoji">🏆</div>
+    <h2>התחרות של מר שטוחי</h2>
+    <div class="divider"></div>
+    <div class="card gold" style="max-width:700px;text-align:right;">
+      <ul class="story">
+        <li>תקבלו תמונה של F <span class="accent">לפני ואחרי</span> שתי מכונות</li>
+        <li>עליכם למלא את <span class="blue">מטריצה אחת</span> שעושה את אותו הדבר</li>
+        <li>יש <span class="accent">3 שלבים</span> — קל / בינוני / קשה</li>
+        <li>השעון רץ — <span style="color:#f87171;">כל רמז מוסיף זמן!</span></li>
+      </ul>
+    </div>
+    <p class="dim">המורה יכריז על סיום — מי שסיים הכי מהר מנצח</p>
+  </div>
+</div>
+
+<!-- ══ 17: תחרות QR ══ -->
+<div class="slide" id="s17">
+  <div class="slide-header">
+    <span class="slide-tag"><span class="badge game">🏆 תחרות</span> בהצלחה!</span>
+    <span class="slide-num">17 / 20</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center;">
+    <div style="flex:1;text-align:right;display:flex;flex-direction:column;gap:20px;">
+      <h2>🏆 מצאו את המטריצה!</h2>
+      <div class="divider right"></div>
+      <div class="card gold">
+        <ul class="story">
+          <li>סרקו את ה-QR</li>
+          <li>מלאו את 4 התאים של המטריצה</li>
+          <li>לחצו <span class="accent">בדוק ✓</span> (או Enter)</li>
+          <li>המורה יעצור — דווחו את הזמן שלכם</li>
+        </ul>
+      </div>
+      <p class="dim">⏱️ 15 דקות</p>
+    </div>
+    <div class="qr-block">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://meir.world/matrix/flatland/flatland_game.html" alt="QR">
+      <div class="qr-label">תחרות שטוחלנדיה</div>
+      <div class="qr-url">meir.world/matrix/flatland/flatland_game.html</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 18: סיכום ══ -->
+<div class="slide" id="s18">
+  <div class="slide-header">
+    <span class="slide-tag">📝 סיכום</span>
+    <span class="slide-num">18 / 20</span>
+  </div>
+  <div class="slide-body align-right" style="justify-content:center;gap:24px;">
+    <h2>מה למדנו היום?</h2>
+    <div class="divider right"></div>
+    <ul class="story">
+      <li><span class="accent">מטריצה</span> = טבלה שמגדירה לאן הולכים שני הכיוונים הבסיסיים</li>
+      <li><span class="accent">טרנספורמציה לינארית</span> = עיוות שמשמר קווים ישרים ו-(0,0)</li>
+      <li><span class="accent">כפל מטריצות</span> = מיזוג שתי מכונות למכונה אחת</li>
+      <li>הסדר חשוב: M₂·M₁ ≠ M₁·M₂</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══ 19: שאלות לחשיבה ══ -->
+<div class="slide" id="s19">
+  <div class="slide-header">
+    <span class="slide-tag">🤔 לחשיבה</span>
+    <span class="slide-num">19 / 20</span>
+  </div>
+  <div class="slide-body align-right" style="justify-content:center;gap:24px;">
+    <h2>שאלות לחשיבה</h2>
+    <div class="divider right"></div>
+    <ul class="story">
+      <li>האם תמיד קיימת מכונה הפוכה — כזו שמחזירה הכל למקום?</li>
+      <li>איזו מטריצה <span class="accent">לא</span> הופכת? מה מיוחד בה?</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══ 20: סיום ══ -->
+<div class="slide" id="s20">
+  <div class="slide-header">
+    <span class="slide-tag">🏁 סיום</span>
+    <span class="slide-num">20 / 20</span>
+  </div>
+  <div class="slide-body" style="gap:28px;">
+    <div class="hero-emoji">🗺️</div>
+    <h1>שטוחלנדיה — כבוש!</h1>
+    <div class="divider"></div>
+    <p style="font-size:26px;">מר שטוחי מודה לכם על העזרה<br>
+    <span class="accent">המכונה המשולבת שלו עובדת מעכשיו</span></p>
+    <div style="display:flex;gap:20px;margin-top:16px;flex-wrap:wrap;justify-content:center;">
+      <a href="https://meir.world/matrix/flatland/flatland.html" target="_blank" class="tool-btn">🖥️ כלי ראשי</a>
+      <a href="https://meir.world/matrix/flatland/flatland_demo.html" target="_blank" class="tool-btn gold-btn">⚙️ הדגמת מורה</a>
+      <a href="https://meir.world/matrix/flatland/flatland_game.html" target="_blank" class="tool-btn green-btn">🏆 תחרות</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 21: זרוע רובוטית ══ -->
+<div class="slide" id="s21">
+  <div class="slide-header">
+    <span class="slide-tag">🤖 יישום</span>
+    <span class="slide-num">21 / 22</span>
+  </div>
+  <div class="slide-body two-col" style="align-items:center; gap:40px;">
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <h2 style="font-size:26px;">זרוע רובוטית — <span class="accent">כפל מטריצות בפעולה</span></h2>
+      <canvas id="robot-cv" width="420" height="380" style="border-radius:12px;background:#fff;"></canvas>
+      <p class="dim">כל מפרק = מטריצת סיבוב. מיקום הקצה = מכפלת המטריצות.</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px;direction:ltr;">
+
+      <div style="background:#1e293b;border:2px solid #3b82f6;border-radius:14px;padding:16px 22px;text-align:center;">
+        <div style="font-size:13px;color:#93c5fd;margin-bottom:8px;">מפרק 1 — זווית θ₁</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:6px;">M₁ = סיבוב(θ₁)</div>
+        <div style="font-family:monospace;font-size:15px;color:#fbbf24;line-height:2;">
+          [<span id="m1_00">1.00</span> &nbsp; <span id="m1_01">0.00</span>]<br>
+          [<span id="m1_10">0.00</span> &nbsp; <span id="m1_11">1.00</span>]
+        </div>
+      </div>
+
+      <div style="font-size:28px;color:#64748b;text-align:center;">×</div>
+
+      <div style="background:#1e293b;border:2px solid #22c55e;border-radius:14px;padding:16px 22px;text-align:center;">
+        <div style="font-size:13px;color:#86efac;margin-bottom:8px;">מפרק 2 — זווית θ₂</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:6px;">M₂ = סיבוב(θ₂)</div>
+        <div style="font-family:monospace;font-size:15px;color:#fbbf24;line-height:2;">
+          [<span id="m2_00">1.00</span> &nbsp; <span id="m2_01">0.00</span>]<br>
+          [<span id="m2_10">0.00</span> &nbsp; <span id="m2_11">1.00</span>]
+        </div>
+      </div>
+
+      <div style="font-size:28px;color:#64748b;text-align:center;">=</div>
+
+      <div style="background:#1e293b;border:2px solid #fbbf24;border-radius:14px;padding:16px 22px;text-align:center;">
+        <div style="font-size:13px;color:#fbbf24;margin-bottom:8px;">מיקום קצה העט</div>
+        <div style="font-family:monospace;font-size:18px;color:#fff;line-height:2;font-weight:700;">
+          x = <span id="pen_x">0.00</span><br>
+          y = <span id="pen_y">0.00</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ 22: תשובות תחרות ══ -->
+<div class="slide" id="s22">
+  <div class="slide-header">
+    <span class="slide-tag">🔑 תשובות</span>
+    <span class="slide-num">22 / 22</span>
+  </div>
+  <div class="slide-body" style="gap:20px; justify-content:center;">
+    <h2>תשובות התחרות</h2>
+    <div class="divider"></div>
+    <div style="display:flex; gap:40px; justify-content:center; direction:ltr; flex-wrap:wrap;">
+
+      <div class="card gold" style="text-align:center; min-width:220px;">
+        <p style="color:#86efac; font-size:16px; margin-bottom:12px;">🟢 סיבוב 1 — שיקוף Y + מתיחה ×2</p>
+        <table class="mat-table" style="margin:0 auto;">
+          <tr><td style="color:#fbbf24; font-weight:700;">-2</td><td style="color:#fbbf24; font-weight:700;">0</td></tr>
+          <tr><td style="color:#fbbf24; font-weight:700;">0</td><td style="color:#fbbf24; font-weight:700;">2</td></tr>
+        </table>
+        <p style="font-size:13px; color:#64748b; margin-top:10px; direction:rtl;">A(1,1)=-2 &nbsp; A(1,2)=0<br>A(2,1)=0 &nbsp;&nbsp; A(2,2)=2</p>
+      </div>
+
+      <div class="card gold" style="text-align:center; min-width:220px;">
+        <p style="color:#fcd34d; font-size:16px; margin-bottom:12px;">🟡 סיבוב 2 — סיבוב 90° + שיקוף Y</p>
+        <table class="mat-table" style="margin:0 auto;">
+          <tr><td style="color:#fbbf24; font-weight:700;">0</td><td style="color:#fbbf24; font-weight:700;">1</td></tr>
+          <tr><td style="color:#fbbf24; font-weight:700;">1</td><td style="color:#fbbf24; font-weight:700;">0</td></tr>
+        </table>
+        <p style="font-size:13px; color:#64748b; margin-top:10px; direction:rtl;">A(1,1)=0 &nbsp; A(1,2)=1<br>A(2,1)=1 &nbsp; A(2,2)=0</p>
+      </div>
+
+      <div class="card gold" style="text-align:center; min-width:220px;">
+        <p style="color:#f87171; font-size:16px; margin-bottom:12px;">🔴 סיבוב 3 — סיבוב 90° + גזירה X</p>
+        <table class="mat-table" style="margin:0 auto;">
+          <tr><td style="color:#fbbf24; font-weight:700;">2</td><td style="color:#fbbf24; font-weight:700;">-1</td></tr>
+          <tr><td style="color:#fbbf24; font-weight:700;">1</td><td style="color:#fbbf24; font-weight:700;">0</td></tr>
+        </table>
+        <p style="font-size:13px; color:#64748b; margin-top:10px; direction:rtl;">A(1,1)=2 &nbsp; A(1,2)=-1<br>A(2,1)=1 &nbsp; A(2,2)=0</p>
+      </div>
+
+    </div>
+    <p class="dim" style="margin-top:8px;">שקף זה מיועד למורה בלבד</p>
+  </div>
+</div>
+
+</div><!-- /stage -->
+
+<div id="nav-bar">
+  <button id="btn-prev" onclick="goSlide(cur-1)" disabled>→ אחורה</button>
+  <span id="slide-counter">1 / 22</span>
+  <button id="btn-next" onclick="goSlide(cur+1)">קדימה ←</button>
+</div>
+
+<script>
+const TOTAL=22;
+let cur=1;
+function goSlide(n){
+  n=Math.max(1,Math.min(TOTAL,n));
+  document.getElementById('s'+cur).classList.remove('active');
+  cur=n;
+  document.getElementById('s'+cur).classList.add('active');
+  document.getElementById('slide-counter').textContent=cur+' / '+TOTAL;
+  document.getElementById('btn-prev').disabled=cur===1;
+  document.getElementById('btn-next').disabled=cur===TOTAL;
+  document.getElementById('progress').style.width=((cur/TOTAL)*100)+'%';
+  // אנימציית זרוע
+  if(n===21) startRobotAnim();
+  else stopRobotAnim();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='PageDown') goSlide(cur+1);
+  if(e.key==='ArrowRight'||e.key==='PageUp')  goSlide(cur-1);
+  if(e.key==='Home') goSlide(1);
+  if(e.key==='End')  goSlide(TOTAL);
+});
+function scaleStage(){
+  const s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+  document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+window.addEventListener('resize',scaleStage);
+scaleStage();
+document.getElementById('progress').style.width=(1/TOTAL*100)+'%';
+
+// ══ אנימציית זרוע רובוטית ══
+const L1=100, L2=75; // אורך זרועות
+let robotAnim=null;
+
+function fmt(v){ return (v>=0?' ':'')+v.toFixed(2); }
+
+function drawRobot(t){
+  const cv=document.getElementById('robot-cv');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const W=cv.width, H=cv.height;
+  const OX=W/2, OY=H*0.35;
+
+  // זוויות מתנודדות
+  const th1 = -Math.PI/4 + Math.sin(t*0.7)*Math.PI/2.2;
+  const th2 = Math.PI/5  + Math.cos(t*1.1)*Math.PI/2.0;
+
+  // מטריצות סיבוב
+  const c1=Math.cos(th1), s1=Math.sin(th1);
+  const c2=Math.cos(th2), s2=Math.sin(th2);
+
+  // עדכון בועות
+  document.getElementById('m1_00').textContent=fmt(c1);
+  document.getElementById('m1_01').textContent=fmt(-s1);
+  document.getElementById('m1_10').textContent=fmt(s1);
+  document.getElementById('m1_11').textContent=fmt(c1);
+  document.getElementById('m2_00').textContent=fmt(c2);
+  document.getElementById('m2_01').textContent=fmt(-s2);
+  document.getElementById('m2_10').textContent=fmt(s2);
+  document.getElementById('m2_11').textContent=fmt(c2);
+
+  // נקודות
+  const j1x=OX+L1*c1, j1y=OY-L1*s1;
+  // פרק 2 פועל במערכת הצירים המסובבת
+  const th12=th1+th2;
+  const c12=Math.cos(th12), s12=Math.sin(th12);
+  const penX=j1x+L2*c12, penY=j1y-L2*s12;
+
+  document.getElementById('pen_x').textContent=(( penX-OX)/60).toFixed(2);
+  document.getElementById('pen_y').textContent=((-(penY-OY))/60).toFixed(2);
+
+  // צייר
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+
+  // צירי רקע
+  ctx.save();ctx.globalAlpha=0.15;
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=0.8;
+  for(let i=-4;i<=4;i++){
+    ctx.beginPath();ctx.moveTo(OX+i*60,0);ctx.lineTo(OX+i*60,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,OY+i*60);ctx.lineTo(W,OY+i*60);ctx.stroke();
+  }
+  ctx.globalAlpha=0.5;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(0,OY);ctx.lineTo(W,OY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(OX,0);ctx.lineTo(OX,H);ctx.stroke();
+  ctx.restore();
+
+  // זרוע 1
+  ctx.beginPath();ctx.moveTo(OX,OY);ctx.lineTo(j1x,j1y);
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();
+
+  // זרוע 2
+  ctx.beginPath();ctx.moveTo(j1x,j1y);ctx.lineTo(penX,penY);
+  ctx.strokeStyle='#22c55e';ctx.lineWidth=6;ctx.stroke();
+
+  // בסיס
+  ctx.beginPath();ctx.arc(OX,OY,10,0,Math.PI*2);
+  ctx.fillStyle='#1e293b';ctx.fill();
+  ctx.strokeStyle='#3b82f6';ctx.lineWidth=3;ctx.stroke();
+
+  // מפרק
+  ctx.beginPath();ctx.arc(j1x,j1y,8,0,Math.PI*2);
+  ctx.fillStyle='#1e293b';ctx.fill();
+  ctx.strokeStyle='#22c55e';ctx.lineWidth=3;ctx.stroke();
+
+  // עט
+  ctx.beginPath();ctx.arc(penX,penY,7,0,Math.PI*2);
+  ctx.fillStyle='#fbbf24';ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+
+  // תוויות
+  ctx.save();
+  ctx.font='bold 12px Arial';ctx.fillStyle='#3b82f6';ctx.direction='ltr';
+  ctx.fillText('θ₁='+( th1*180/Math.PI).toFixed(0)+'°', OX+L1*c1*0.45+8, OY-L1*s1*0.45);
+  ctx.fillStyle='#22c55e';
+  ctx.fillText('θ₂='+(th12*180/Math.PI).toFixed(0)+'°', j1x+L2*c12*0.45+8, j1y-L2*s12*0.45);
+  ctx.restore();
+}
+
+function startRobotAnim(){
+  if(robotAnim)return;
+  let t=0;
+  robotAnim=setInterval(()=>{ drawRobot(t); t+=0.03; },40);
+}
+function stopRobotAnim(){
+  if(robotAnim){clearInterval(robotAnim);robotAnim=null;}
+}
+
+// הפעל אנימציה רק כששקף 21 פעיל — מובנה בתוך goSlide
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>אנימציות מטריצות</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0f172a;
+  font-family: Arial, sans-serif;
+  color: #e2e8f0;
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  justify-content: center;
+}
+
+.anim-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.anim-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fbbf24;
+  text-align: center;
+}
+
+.anim-matrix {
+  font-family: monospace;
+  font-size: 13px;
+  color: #94a3b8;
+  text-align: center;
+  direction: ltr;
+}
+
+canvas {
+  border-radius: 8px;
+  background: #0f172a;
+}
+</style>
+</head>
+<body>
+
+<div class="anim-block">
+  <div class="anim-title">מתיחה (Scaling)</div>
+  <div class="anim-matrix">[2  0]<br>[0  2]</div>
+  <canvas id="c1" width="260" height="220"></canvas>
+</div>
+
+<div class="anim-block">
+  <div class="anim-title">סיבוב (Rotation)</div>
+  <div class="anim-matrix">[cos θ  -sin θ]<br>[sin θ   cos θ]</div>
+  <canvas id="c2" width="260" height="220"></canvas>
+</div>
+
+<div class="anim-block">
+  <div class="anim-title">גזירה / הטייה (Shear)</div>
+  <div class="anim-matrix">[1  1.5]<br>[0   1 ]</div>
+  <canvas id="c3" width="260" height="220"></canvas>
+</div>
+
+<div class="anim-block">
+  <div class="anim-title">היפוך (Flip) — ללא מינוסים!</div>
+  <div class="anim-matrix">[1  2]<br>[3  1]</div>
+  <canvas id="c4" width="260" height="220"></canvas>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// קבועים
+// ══════════════════════════════════════════
+const W = 260, H = 220;
+const OX = W / 2, OY = H / 2;
+const GRID = 28, N = 4;
+
+const COL_ORIG  = 'rgba(226,232,240,0.35)';  // אפור קלוש — גריד מקורי
+const COL_AXIS_ORIG = 'rgba(226,232,240,0.6)';
+const COL_TRANS = '#6366f1';                  // סגול — גריד מעוות
+const COL_AXIS_TRANS = '#818cf8';
+const COL_MARK  = '#fbbf24';                  // סמן פינה — זהב
+
+// ══════════════════════════════════════════
+// עזרים
+// ══════════════════════════════════════════
+function toScreen(x, y) {
+  return [OX + x * GRID, OY - y * GRID];
+}
+
+function applyMat(m, x, y) {
+  return [
+    m[0][0] * x + m[0][1] * y,
+    m[1][0] * x + m[1][1] * y
+  ];
+}
+
+function lerpMat(m, t) {
+  // מממוצע בין זהות למטריצה m לפי t
+  return [
+    [1 + (m[0][0] - 1) * t,     m[0][1] * t],
+    [    m[1][0] * t,        1 + (m[1][1] - 1) * t]
+  ];
+}
+
+function drawGrid(ctx, mat, color, axisColor, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // קווים אופקיים
+  for (let gy = -N; gy <= N; gy++) {
+    ctx.beginPath();
+    for (let gx = -N; gx <= N; gx++) {
+      const [tx, ty] = applyMat(mat, gx, gy);
+      const [sx, sy] = toScreen(tx, ty);
+      gx === -N ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = gy === 0 ? axisColor : color;
+    ctx.lineWidth = gy === 0 ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+
+  // קווים אנכיים
+  for (let gx = -N; gx <= N; gx++) {
+    ctx.beginPath();
+    for (let gy = -N; gy <= N; gy++) {
+      const [tx, ty] = applyMat(mat, gx, gy);
+      const [sx, sy] = toScreen(tx, ty);
+      gy === -N ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = gx === 0 ? axisColor : color;
+    ctx.lineWidth = gx === 0 ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawMarker(ctx, mat, gx, gy, color) {
+  const [tx, ty] = applyMat(mat, gx, gy);
+  const [sx, sy] = toScreen(tx, ty);
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════
+// אנימטור כללי
+// ══════════════════════════════════════════
+function animate(canvasId, targetMat, duration = 2200, pause = 800) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const identity = [[1,0],[0,1]];
+
+  let startTime = null;
+  let phase = 'forward'; // forward | hold_end | backward | hold_start
+  let phaseStart = null;
+
+  function render(ts) {
+    if (!startTime) startTime = ts;
+    if (!phaseStart) phaseStart = ts;
+
+    const elapsed = ts - phaseStart;
+    let t = 0;
+
+    if (phase === 'forward') {
+      t = Math.min(elapsed / duration, 1);
+      if (t >= 1) { phase = 'hold_end'; phaseStart = ts; }
+    } else if (phase === 'hold_end') {
+      t = 1;
+      if (elapsed >= pause) { phase = 'backward'; phaseStart = ts; }
+    } else if (phase === 'backward') {
+      t = 1 - Math.min(elapsed / duration, 1);
+      if (t <= 0) { phase = 'hold_start'; phaseStart = ts; }
+    } else if (phase === 'hold_start') {
+      t = 0;
+      if (elapsed >= pause) { phase = 'forward'; phaseStart = ts; }
+    }
+
+    // easing
+    const te = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+
+    const mat = lerpMat(targetMat, te);
+
+    // ציור
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, H);
+
+    // גריד מקורי (תמיד נראה, קלוש)
+    drawGrid(ctx, identity, COL_ORIG, COL_AXIS_ORIG, 1);
+
+    // גריד מעוות
+    drawGrid(ctx, mat, COL_TRANS, COL_AXIS_TRANS, 0.85);
+
+    // סמן פינה עליונה שמאלית
+    drawMarker(ctx, identity, -2, 2, 'rgba(226,232,240,0.5)');
+    drawMarker(ctx, mat, -2, 2, COL_MARK);
+
+    requestAnimationFrame(render);
+  }
+
+  requestAnimationFrame(render);
+}
+
+// ══════════════════════════════════════════
+// הפעלת 4 האנימציות
+// ══════════════════════════════════════════
+
+// 1. מתיחה ×2
+animate('c1', [[2, 0], [0, 2]]);
+
+// 2. סיבוב 60°
+const ang = 60 * Math.PI / 180;
+animate('c2', [
+  [Math.cos(ang), -Math.sin(ang)],
+  [Math.sin(ang),  Math.cos(ang)]
+]);
+
+// 3. גזירה
+animate('c3', [[1, 1.5], [0, 1]]);
+
+// 4. היפוך (מטריצה ללא מינוסים שהופכת את המרחב)
+animate('c4', [[1, 2], [3, 1]], 2500);
+</script>
+</body>
+</html>

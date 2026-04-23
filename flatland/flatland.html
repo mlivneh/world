@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>שטוחלנדיה</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f0f4f8; color: #222; direction: rtl; overscroll-behavior: none; }
+
+/* ── מסך "סובב את הטלפון" ── */
+#rotate-screen {
+  display: none;
+  position: fixed; inset: 0; z-index: 999;
+  background: #1a1a2e; color: #e0e0ff;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center; padding: 2rem;
+}
+#rotate-screen .icon { font-size: 64px; animation: spin 2s ease-in-out infinite; }
+@keyframes spin {
+  0%,100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+#rotate-screen p { font-size: 20px; color: #a0c0ff; }
+
+/* ── אפליקציה ── */
+#app { max-width: 900px; margin: 0 auto; padding: 0.6rem; }
+
+#stage-header {
+  background: #1a1a2e; color: #e0e0ff;
+  border-radius: 10px; padding: 0.6rem 1rem;
+  margin-bottom: 0.5rem;
+  display: flex; align-items: center; gap: 10px;
+}
+#stage-icon { font-size: 1.3rem; }
+#stage-name { font-size: 0.8rem; color: #a0c0ff; }
+#stage-title { font-size: 1rem; font-weight: 600; color: #fff; }
+
+#discussion {
+  background: #fff8e1; border-right: 4px solid #f59e0b;
+  border-radius: 8px; padding: 0.5rem 0.8rem;
+  margin-bottom: 0.5rem; font-size: 13px; line-height: 1.5;
+}
+.disc-label { font-weight: 600; color: #b45309; font-size: 11px; margin-bottom: 0.2rem; }
+.disc-q { font-size: 13px; color: #1a1a2e; }
+
+#canvas-wrap { display: flex; justify-content: center; margin-bottom: 0.4rem; }
+canvas {
+  border: 1px solid #cbd5e1; border-radius: 8px; background: #fff;
+  touch-action: none; display: block;
+  max-width: 100%; width: 100%; height: auto;
+}
+
+#badges { display: flex; gap: 6px; justify-content: center; margin-bottom: 0.4rem; flex-wrap: wrap; }
+.badge { font-size: 13px; padding: 4px 14px; border-radius: 20px; font-weight: 500; direction: ltr; }
+#b1 { background: #dbeafe; color: #1d4ed8; }
+#b2 { background: #dcfce7; color: #15803d; }
+
+#hint { text-align: center; font-size: 13px; color: #64748b; margin-bottom: 0.3rem; min-height: 1.2rem; }
+#feedback { text-align: center; font-size: 13px; font-weight: 500; min-height: 1.2rem; margin-bottom: 0.3rem; }
+
+#controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 0.5rem; align-items: center; }
+
+button {
+  font-family: Arial, sans-serif; font-size: 15px; padding: 10px 16px;
+  border: 1px solid #94a3b8; border-radius: 8px; background: #fff;
+  cursor: pointer; transition: background 0.12s; direction: rtl;
+  min-height: 44px;
+}
+button:hover { background: #f1f5f9; }
+button:active { background: #e2e8f0; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+#nav { display: flex; gap: 10px; justify-content: center; margin-top: 0.5rem; }
+#nav button { min-width: 110px; font-size: 16px; }
+#dots { display: flex; gap: 8px; justify-content: center; margin-top: 0.5rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
+.dot.on { background: #1d4ed8; }
+
+.sl-row { display: flex; align-items: center; gap: 8px; direction: ltr; width: 100%; max-width: 340px; }
+.sl-row label { font-size: 13px; color: #64748b; min-width: 44px; }
+.sl-row input[type=range] { flex: 1; height: 32px; }
+.sl-row span { font-size: 13px; min-width: 44px; color: #1d4ed8; font-weight: 500; }
+
+#machines-wrap {
+  display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+.machine-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 10px; border: 2px solid #cbd5e1; border-radius: 10px;
+  background: #fff; cursor: pointer; transition: all 0.15s;
+  min-width: 78px; min-height: 44px;
+}
+.machine-btn:active { border-color: #1d4ed8; background: #eff6ff; }
+.machine-btn.active { border-color: #1d4ed8; background: #dbeafe; }
+.machine-name { font-size: 12px; font-weight: 600; color: #1a1a2e; text-align: center; white-space: pre-line; }
+.machine-matrix {
+  font-family: 'Courier New', monospace; font-size: 11px; color: #334155;
+  direction: ltr; text-align: center; line-height: 1.5;
+  background: #f1f5f9; border-radius: 4px; padding: 2px 5px;
+  border: 1px solid #e2e8f0;
+}
+</style>
+</head>
+<body>
+
+<!-- מסך "סובב את הטלפון" — מוצג רק בטלפון במצב portrait -->
+<div id="rotate-screen">
+  <div class="icon">📱</div>
+  <p>סובב את הטלפון למצב אופקי<br>כדי להשתמש בכלי</p>
+</div>
+
+<div id="app">
+  <div id="stage-header">
+    <span id="stage-icon">🚖</span>
+    <div>
+      <div id="stage-name"></div>
+      <div id="stage-title"></div>
+    </div>
+  </div>
+  <div id="discussion">
+    <div class="disc-label">🎓 דיון מקדים — למורה</div>
+    <div class="disc-q" id="disc-text"></div>
+  </div>
+  <div id="canvas-wrap"><canvas id="cv"></canvas></div>
+  <div id="badges">
+    <span class="badge" id="b1">e₁ = (1.00, 0.00)</span>
+    <span class="badge" id="b2">e₂ = (0.00, 1.00)</span>
+  </div>
+  <div id="hint"></div>
+  <div id="feedback"></div>
+  <div id="controls"></div>
+  <div id="nav">
+    <button id="btnPrev">אחורה →</button>
+    <button id="btnNext">← קדימה</button>
+  </div>
+  <div id="dots"></div>
+</div>
+
+<script>
+// ── orientation guard ─────────────────────────────────────────────
+function checkOrientation(){
+  const isMobile=/Mobi|Android/i.test(navigator.userAgent);
+  const isPortrait=window.innerHeight>window.innerWidth;
+  const rs=document.getElementById('rotate-screen');
+  const app=document.getElementById('app');
+  if(isMobile&&isPortrait){
+    rs.style.display='flex';
+    app.style.visibility='hidden';
+  } else {
+    rs.style.display='none';
+    app.style.visibility='visible';
+    resizeCanvas();
+  }
+}
+window.addEventListener('resize',checkOrientation);
+window.addEventListener('orientationchange',()=>setTimeout(checkOrientation,300));
+
+// ── canvas responsive ─────────────────────────────────────────────
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+// גודל לוגי קבוע
+const LW=540,LH=420;
+let SCALE=1;
+
+function resizeCanvas(){
+  const wrap=document.getElementById('canvas-wrap');
+  const maxW=Math.min(wrap.clientWidth, 700);
+  SCALE=maxW/LW;
+  cv.width=LW; cv.height=LH;
+  cv.style.width=Math.round(LW*SCALE)+'px';
+  cv.style.height=Math.round(LH*SCALE)+'px';
+  if(STAGES[stage])STAGES[stage].draw();
+}
+
+const W=LW,H=LH,OX=W/2,OY=H/2;
+const GRID=38,N=5;
+
+let e1={x:1,y:0},e2={x:0,y:1};
+let drag=null,stage=0;
+let unitAngle=0,unitScale=1;
+let substage=0;
+
+const F_STROKES=[
+  [[-3,-2],[-3,3]],
+  [[-3,3],[-0.5,3]],
+  [[-3,0.8],[-1.2,0.8]],
+];
+const F_PTS=[[-3,3],[-0.5,3],[-1.2,0.8],[-3,-2],[-3,0.8]];
+
+function scr(x,y){return [OX+x*GRID,OY-y*GRID];}
+function unscr(sx,sy){return [(sx-OX)/GRID,-(sy-OY)/GRID];}
+function tfmPt(gx,gy,a,b){
+  return [OX+(gx*a.x+gy*b.x)*GRID, OY-(gx*a.y+gy*b.y)*GRID];
+}
+
+function arrow(x1,y1,x2,y2,col,w,hs){
+  const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);
+  if(l<2)return;
+  const ux=dx/l,uy=dy/l;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-ux*hs+uy*hs*.4,y2-uy*hs-ux*hs*.4);
+  ctx.lineTo(x2-ux*hs-uy*hs*.4,y2-uy*hs+ux*hs*.4);
+  ctx.closePath();ctx.fillStyle=col;ctx.fill();
+}
+function drawHandle(sx,sy,col){
+  // handle גדול יותר לאצבע
+  ctx.beginPath();ctx.arc(sx,sy,14,0,Math.PI*2);
+  ctx.fillStyle=col+'33';ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+}
+function drawF(a,b,col,lw){
+  ctx.save();
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
+  F_STROKES.forEach(seg=>{
+    ctx.beginPath();
+    seg.forEach(([gx,gy],i)=>{
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    });
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+function drawFPtsToOrigin(a,b){
+  F_PTS.forEach(([gx,gy])=>{
+    const[sx,sy]=tfmPt(gx,gy,a,b);
+    ctx.save();
+    ctx.strokeStyle='rgba(220,38,38,0.7)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(OX,OY);ctx.lineTo(sx,sy);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+    ctx.beginPath();ctx.arc(sx,sy,7,0,Math.PI*2);
+    ctx.fillStyle='#dc2626';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.arc(sx,sy,2.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+  });
+  ctx.beginPath();ctx.arc(OX,OY,6,0,Math.PI*2);
+  ctx.fillStyle='#dc2626';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+}
+function drawStaticGrid(alpha){
+  ctx.save();ctx.globalAlpha=alpha||1;
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=0.7;
+  for(let i=-N;i<=N;i++){
+    ctx.beginPath();ctx.moveTo(OX+i*GRID,0);ctx.lineTo(OX+i*GRID,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,OY+i*GRID);ctx.lineTo(W,OY+i*GRID);ctx.stroke();
+  }
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,OY);ctx.lineTo(W,OY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(OX,0);ctx.lineTo(OX,H);ctx.stroke();
+  ctx.restore();
+}
+function drawWarpGrid(a,b){
+  const a1=a||e1,b1=b||e2;
+  for(let gy=-N;gy<=N;gy++){
+    ctx.beginPath();
+    for(let gx=-N;gx<=N;gx++){
+      const[sx,sy]=tfmPt(gx,gy,a1,b1);
+      gx===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    const isAxis=(gy===0);
+    ctx.strokeStyle=isAxis?'rgba(99,102,241,0.55)':'rgba(99,102,241,0.18)';
+    ctx.lineWidth=isAxis?1.2:0.8;ctx.stroke();
+  }
+  for(let gx=-N;gx<=N;gx++){
+    ctx.beginPath();
+    for(let gy=-N;gy<=N;gy++){
+      const[sx,sy]=tfmPt(gx,gy,a1,b1);
+      gy===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    const isAxis=(gx===0);
+    ctx.strokeStyle=isAxis?'rgba(99,102,241,0.55)':'rgba(99,102,241,0.18)';
+    ctx.lineWidth=isAxis?1.2:0.8;ctx.stroke();
+  }
+}
+function drawUnitCircle(){
+  ctx.beginPath();ctx.arc(OX,OY,GRID,0,Math.PI*2);
+  ctx.strokeStyle='rgba(99,102,241,0.3)';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(99,102,241,0.45)';ctx.font='11px Arial';ctx.textAlign='center';
+  ctx.fillText('מעגל יחידה',OX,OY-GRID-8);ctx.direction='rtl';
+}
+function drawArrow_e1(showHandle){
+  const[sx,sy]=scr(e1.x,e1.y);
+  arrow(OX,OY,sx,sy,'#1d4ed8',3,13);
+  if(showHandle)drawHandle(sx,sy,'#1d4ed8');
+  document.getElementById('b1').textContent='e₁ = ('+e1.x.toFixed(2)+', '+e1.y.toFixed(2)+')';
+}
+function drawArrow_e2(showHandle){
+  const[sx,sy]=scr(e2.x,e2.y);
+  arrow(OX,OY,sx,sy,'#15803d',3,13);
+  if(showHandle)drawHandle(sx,sy,'#15803d');
+  document.getElementById('b2').textContent='e₂ = ('+e2.x.toFixed(2)+', '+e2.y.toFixed(2)+')';
+}
+function clearCanvas(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);}
+
+// שלב 0
+function drawStage0(){
+  clearCanvas();drawStaticGrid();drawUnitCircle();
+  const ux=Math.cos(unitAngle),uy=-Math.sin(unitAngle);
+  ctx.strokeStyle='#c7d2fe';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(OX,OY);ctx.lineTo(OX+ux*GRID,OY+uy*GRID);ctx.stroke();
+  ctx.beginPath();ctx.arc(OX+ux*GRID,OY+uy*GRID,3,0,Math.PI*2);ctx.fillStyle='#c7d2fe';ctx.fill();
+  const ex=OX+ux*GRID*unitScale,ey=OY+uy*GRID*unitScale;
+  if(unitScale>0.05)arrow(OX,OY,ex,ey,'#4f46e5',2.5,11);
+  ctx.fillStyle='#15803d';ctx.font='12px Arial';ctx.textAlign='left';ctx.direction='ltr';
+  ctx.fillText('('+(ux*unitScale).toFixed(2)+', '+(unitScale*Math.sin(unitAngle)).toFixed(2)+')',ex+13,ey-4);
+  ctx.direction='rtl';
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+  document.getElementById('b1').textContent='כיוון: '+(unitAngle*180/Math.PI).toFixed(0)+'°';
+  document.getElementById('b2').textContent='גודל: ×'+unitScale.toFixed(1);
+}
+function buildStage0(){
+  const c=document.getElementById('controls');c.innerHTML='';
+  const mk=(label,id,min,max,step,val,unit)=>{
+    const d=document.createElement('div');d.className='sl-row';
+    d.innerHTML='<label>'+label+'</label>'
+      +'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">'
+      +'<span id="'+id+'v">'+val+unit+'</span>';
+    return d;
+  };
+  c.appendChild(mk('כיוון','slA',0,360,1,0,'°'));
+  c.appendChild(mk('גודל','slS',0,3,0.1,1,'×'));
+  document.getElementById('slA').addEventListener('input',e=>{
+    unitAngle=parseFloat(e.target.value)*Math.PI/180;
+    document.getElementById('slAv').textContent=e.target.value+'°';
+    drawStage0();
+  });
+  document.getElementById('slS').addEventListener('input',e=>{
+    unitScale=parseFloat(e.target.value);
+    document.getElementById('slSv').textContent=unitScale.toFixed(1)+'×';
+    drawStage0();
+  });
+  drawStage0();
+}
+
+// שלב 1
+function drawStage1(){
+  clearCanvas();drawStaticGrid(0.35);drawWarpGrid();drawUnitCircle();
+  drawArrow_e1(true);
+  if(substage===1){drawArrow_e2(true);}
+  else{document.getElementById('b2').textContent='e₂ — עוד לא';}
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+}
+function buildStage1(){
+  substage=0;e1={x:1,y:0};e2={x:0,y:1};
+  const c=document.getElementById('controls');c.innerHTML='';
+  const addE2Btn=document.createElement('button');
+  addE2Btn.textContent='הוסף את e₂';
+  addE2Btn.style.cssText='background:#1d4ed8;color:#fff;border-color:#1d4ed8;';
+  addE2Btn.addEventListener('click',()=>{
+    substage=1;
+    document.getElementById('hint').textContent='עכשיו גרור גם את e₂ הירוק — מה הוא משנה?';
+    addE2Btn.disabled=true;addE2Btn.style.opacity='0.4';
+    drawStage1();
+  });
+  c.appendChild(addE2Btn);
+  const rst=document.createElement('button');rst.textContent='איפוס';
+  rst.addEventListener('click',()=>{
+    e1={x:1,y:0};e2={x:0,y:1};substage=0;
+    addE2Btn.disabled=false;addE2Btn.style.opacity='1';
+    document.getElementById('hint').textContent=STAGES[stage].hint;
+    drawStage1();
+  });
+  c.appendChild(rst);
+  drawStage1();
+}
+
+// שלב 2
+function drawStage2(){
+  clearCanvas();drawStaticGrid(0.3);drawWarpGrid();
+  drawF({x:1,y:0},{x:0,y:1},'#cbd5e1',1.5);
+  drawFPtsToOrigin(e1,e2);
+  drawF(e1,e2,'#1e3a8a',4);
+  drawArrow_e1(true);drawArrow_e2(true);
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+}
+function buildStage2(){
+  e1={x:1,y:0};e2={x:0,y:1};
+  const c=document.getElementById('controls');c.innerHTML='';
+  const presets=[
+    {label:'סיבוב 90°',     e1:{x:0,y:1},    e2:{x:-1,y:0}},
+    {label:'מתיחה ×1.5',    e1:{x:1.5,y:0},  e2:{x:0,y:1.5}},
+    {label:'כיווץ ½',       e1:{x:0.5,y:0},  e2:{x:0,y:0.5}},
+    {label:'שיקוף Y',       e1:{x:-1,y:0},   e2:{x:0,y:1}},
+    {label:'גזירה (הטייה)', e1:{x:1,y:0.5},  e2:{x:0,y:1}},
+    {label:'היפוך',         e1:{x:-1,y:0},   e2:{x:0,y:-1}},
+  ];
+  presets.forEach(p=>{
+    const b=document.createElement('button');b.textContent=p.label;
+    b.addEventListener('click',()=>{e1={...p.e1};e2={...p.e2};drawStage2();});
+    c.appendChild(b);
+  });
+  const rst=document.createElement('button');rst.textContent='איפוס';
+  rst.addEventListener('click',()=>{e1={x:1,y:0};e2={x:0,y:1};drawStage2();});
+  c.appendChild(rst);
+  drawStage2();
+}
+
+// שלב 3
+const MACHINES=[
+  {name:'זהות',         e1:{x:1,y:0},  e2:{x:0,y:1},  mat:[[1,0],[0,1]]},
+  {name:'סיבוב 90°',   e1:{x:0,y:1},  e2:{x:-1,y:0}, mat:[[0,-1],[1,0]]},
+  {name:'מתיחה ×2',    e1:{x:2,y:0},  e2:{x:0,y:2},  mat:[[2,0],[0,2]]},
+  {name:'שיקוף Y',     e1:{x:-1,y:0}, e2:{x:0,y:1},  mat:[[-1,0],[0,1]]},
+  {name:'שיקוף X',     e1:{x:1,y:0},  e2:{x:0,y:-1}, mat:[[1,0],[0,-1]]},
+  {name:'היפוך',       e1:{x:-1,y:0}, e2:{x:0,y:-1}, mat:[[-1,0],[0,-1]]},
+  {name:'גזירה X\n(הטייה לצד)', e1:{x:1,y:0}, e2:{x:2,y:1}, mat:[[1,2],[0,1]]},
+  {name:'גזירה Y\n(הטייה למעלה)', e1:{x:1,y:2}, e2:{x:0,y:1}, mat:[[1,0],[2,1]]},
+];
+let activeMachine=0;
+
+function fmtVal(v){return (v>=0?'\u00a0':'')+v;}
+
+function drawStage3(){
+  clearCanvas();
+  const m=MACHINES[activeMachine];
+  drawStaticGrid(0.3);drawWarpGrid(m.e1,m.e2);
+  drawF({x:1,y:0},{x:0,y:1},'#cbd5e1',1.5);
+  drawF(m.e1,m.e2,'#1e3a8a',4);
+  const[x1s,y1s]=scr(m.e1.x,m.e1.y);
+  const[x2s,y2s]=scr(m.e2.x,m.e2.y);
+  arrow(OX,OY,x1s,y1s,'#1d4ed8',2.5,11);
+  arrow(OX,OY,x2s,y2s,'#15803d',2.5,11);
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+  document.getElementById('b1').textContent='e₁ = ('+m.e1.x+', '+m.e1.y+')';
+  document.getElementById('b2').textContent='e₂ = ('+m.e2.x+', '+m.e2.y+')';
+}
+function buildStage3(){
+  activeMachine=0;
+  document.getElementById('controls').innerHTML='';
+  let wrap=document.getElementById('machines-wrap');
+  if(!wrap){
+    wrap=document.createElement('div');wrap.id='machines-wrap';
+    document.getElementById('controls').parentNode.insertBefore(wrap,document.getElementById('controls'));
+  }
+  wrap.innerHTML='';
+  MACHINES.forEach((m,i)=>{
+    const btn=document.createElement('div');
+    btn.className='machine-btn'+(i===0?' active':'');
+    const nameEl=document.createElement('div');nameEl.className='machine-name';nameEl.textContent=m.name;
+    const matEl=document.createElement('div');matEl.className='machine-matrix';
+    const r0=m.mat[0],r1=m.mat[1];
+    matEl.innerHTML=fmtVal(r0[0])+'&nbsp;'+fmtVal(r0[1])+'<br>'+fmtVal(r1[0])+'&nbsp;'+fmtVal(r1[1]);
+    btn.appendChild(nameEl);btn.appendChild(matEl);
+    btn.addEventListener('click',()=>{
+      activeMachine=i;
+      wrap.querySelectorAll('.machine-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      drawStage3();
+    });
+    wrap.appendChild(btn);
+  });
+  drawStage3();
+}
+
+const STAGES=[
+  {icon:'⭐',name:'שלב 1',title:'מה זה וקטור יחידה?',
+   disc:'שאלו: "מה ההבדל בין כיוון לגודל? האם אפשר לשנות גודל בלי לשנות כיוון?"',
+   hint:'הזז את הסליידרים — הכיוון והגודל הם שני דברים נפרדים',
+   build:buildStage0,draw:drawStage0,dragMode:'none'},
+  {icon:'🌀',name:'שלב 2',title:'שני וקטורים שולטים על המרחב',
+   disc:'שאלו: "גררו את e₁ הכחול — מה קורה לרשת הצירים? על מה הוא שולט?"',
+   hint:'גרור את e₁ הכחול על המעגל — רשת הצירים כולה זזה',
+   build:buildStage1,draw:drawStage1,dragMode:'unit'},
+  {icon:'🏙️',name:'שלב 3',title:'האות F — מפת שטוחלנדיה',
+   disc:'שאלו: "מה קרה לאות F? מה נשאר קבוע בין כל העיוותים?"',
+   hint:'לחץ על עיוות — ה-F זזה עם רשת הצירים',
+   build:buildStage2,draw:drawStage2,dragMode:'unit'},
+  {icon:'⚙️',name:'שלב 4',title:'המכונות — מה כל מטריצה עושה?',
+   disc:'אמרו: "כל מכונה מוגדרת על ידי שני וקטורים. לחצו, תראו מה קורה ל-F."',
+   hint:'לחץ על מכונה — ה-F מגיבה מיד',
+   build:buildStage3,draw:drawStage3,dragMode:'none'},
+];
+
+function cleanExtras(){const w=document.getElementById('machines-wrap');if(w)w.remove();}
+
+function goStage(n){
+  stage=Math.max(0,Math.min(STAGES.length-1,n));
+  e1={x:1,y:0};e2={x:0,y:1};unitAngle=0;unitScale=1;substage=0;
+  cleanExtras();
+  const s=STAGES[stage];
+  document.getElementById('stage-icon').textContent=s.icon;
+  document.getElementById('stage-name').textContent=s.name;
+  document.getElementById('stage-title').textContent=s.title;
+  document.getElementById('hint').textContent=s.hint;
+  document.getElementById('feedback').textContent='';
+  document.getElementById('disc-text').textContent=s.disc;
+  document.getElementById('controls').innerHTML='';
+  s.build();
+  const dotsEl=document.getElementById('dots');dotsEl.innerHTML='';
+  STAGES.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i===stage?' on':'');
+    dotsEl.appendChild(d);
+  });
+  document.getElementById('btnPrev').disabled=stage===0;
+  document.getElementById('btnNext').disabled=stage===STAGES.length-1;
+}
+
+document.getElementById('btnPrev').addEventListener('click',()=>goStage(stage-1));
+document.getElementById('btnNext').addEventListener('click',()=>goStage(stage+1));
+
+// ── drag — עובד גם עם אצבע ───────────────────────────────────────
+function hitTest(sx,sy){
+  const mode=STAGES[stage].dragMode;
+  if(mode==='none')return null;
+  const[x1,y1]=scr(e1.x,e1.y);
+  // רדיוס hit גדול לאצבע (24px בקנבס לוגי)
+  if(Math.hypot(sx-x1,sy-y1)<24)return 'e1';
+  if(stage===2||(stage===1&&substage===1)){
+    const[x2,y2]=scr(e2.x,e2.y);
+    if(Math.hypot(sx-x2,sy-y2)<24)return 'e2';
+  }
+  return null;
+}
+function getPos(evt){
+  const r=cv.getBoundingClientRect();
+  const s=evt.touches?evt.touches[0]:evt;
+  // מתרגם מפיקסלי מסך לקואורדינטות לוגיות של canvas
+  return [(s.clientX-r.left)/SCALE,(s.clientY-r.top)/SCALE];
+}
+function applyDrag(sx,sy){
+  const[x,y]=unscr(sx,sy);
+  const l=Math.hypot(x,y);
+  if(l<0.1)return;
+  const nv={x:x/l,y:y/l};
+  if(drag==='e1')e1=nv;else e2=nv;
+  STAGES[stage].draw();
+}
+
+cv.addEventListener('mousedown',e=>{const[sx,sy]=getPos(e);drag=hitTest(sx,sy);});
+cv.addEventListener('touchstart',e=>{const[sx,sy]=getPos(e);drag=hitTest(sx,sy);e.preventDefault();},{passive:false});
+cv.addEventListener('mousemove',e=>{
+  const[sx,sy]=getPos(e);
+  cv.style.cursor=hitTest(sx,sy)?'grab':'default';
+  if(drag)applyDrag(sx,sy);
+});
+cv.addEventListener('touchmove',e=>{
+  if(!drag)return;
+  const[sx,sy]=getPos(e);
+  applyDrag(sx,sy);e.preventDefault();
+},{passive:false});
+cv.addEventListener('mouseup',()=>drag=null);
+cv.addEventListener('touchend',()=>drag=null);
+
+// ── init ──────────────────────────────────────────────────────────
+checkOrientation();
+goStage(0);
+</script>
+</body>
+</html>

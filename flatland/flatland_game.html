@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>שטוחלנדיה — משחק המטריצה</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #0f172a; color: #e2e8f0; direction: rtl; min-height: 100vh; overscroll-behavior: none; }
+
+/* ── מסך "סובב" ── */
+#rotate-screen {
+  display: none; position: fixed; inset: 0; z-index: 999;
+  background: #0f172a; color: #e0e0ff;
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; text-align: center; padding: 2rem;
+}
+#rotate-screen .icon { font-size: 64px; animation: spin 2s ease-in-out infinite; }
+@keyframes spin { 0%,100%{transform:rotate(0deg);} 50%{transform:rotate(90deg);} }
+#rotate-screen p { font-size: 20px; color: #a0c0ff; }
+
+#app { max-width: 860px; margin: 0 auto; padding: 0.6rem; }
+
+/* ── Header ── */
+#header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #1e293b; border-radius: 12px; padding: 0.6rem 1rem;
+  margin-bottom: 0.6rem;
+}
+#game-title { font-size: 1rem; font-weight: 700; color: #f1f5f9; }
+#timer { font-size: 1.6rem; font-weight: 700; color: #fbbf24; direction: ltr; min-width: 60px; text-align: center; }
+
+/* ── סיבובים ── */
+#rounds-bar { display: flex; gap: 8px; justify-content: center; margin-bottom: 0.6rem; }
+.round-card {
+  background: #1e293b; border-radius: 10px; padding: 0.4rem 0.8rem;
+  text-align: center; flex: 1; max-width: 120px; border: 2px solid #334155;
+}
+.round-card.active { border-color: #fbbf24; }
+.round-card.done   { border-color: #22c55e; }
+.round-label { font-size: 11px; color: #94a3b8; margin-bottom: 2px; }
+.round-stars { font-size: 1.1rem; }
+
+/* ── layout: canvas שמאל, panel ימין ── */
+#main { display: flex; gap: 0.8rem; align-items: flex-start; }
+#canvas-wrap { flex: 0 0 auto; }
+canvas {
+  border: 1px solid #334155; border-radius: 10px; background: #fff;
+  display: block; max-width: 100%; touch-action: none;
+}
+#side { flex: 1; display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+
+/* ── מידע סיבוב ── */
+#round-info { background: #1e293b; border-radius: 10px; padding: 0.6rem 0.8rem; }
+#round-title { font-size: 0.9rem; color: #a0c0ff; margin-bottom: 3px; }
+#round-desc  { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+
+/* ── מטריצה ── */
+#matrix-wrap { background: #1e293b; border-radius: 10px; padding: 0.7rem 0.8rem; }
+#matrix-wrap h3 { font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.5rem; }
+#matrix-ui { display: flex; align-items: center; gap: 6px; direction: ltr; justify-content: center; }
+.mat-bracket { font-size: 2.6rem; color: #64748b; font-weight: 100; line-height: 1; user-select: none; }
+.mat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mat-cell {
+  width: 58px; height: 52px; text-align: center;
+  font-size: 1.3rem; font-weight: 700; color: #f1f5f9;
+  background: #0f172a; border: 2px solid #475569; border-radius: 8px;
+  outline: none; transition: border-color 0.15s;
+  font-family: 'Courier New', monospace;
+  /* מקלדת מספרים בטלפון */
+  inputmode: numeric;
+}
+.mat-cell:focus { border-color: #fbbf24; }
+.mat-cell.correct { border-color: #22c55e; background: #14532d22; }
+.mat-cell.wrong   { border-color: #ef4444; background: #7f1d1d22; }
+#col-labels { display: flex; gap: 6px; direction: ltr; justify-content: center; margin-top: 3px; }
+.col-label { width: 58px; text-align: center; font-size: 11px; color: #64748b; }
+
+/* ── כפתורים ── */
+#btn-check {
+  width: 100%; padding: 12px; font-size: 1rem; font-weight: 700;
+  background: #2563eb; color: #fff; border: none; border-radius: 8px;
+  cursor: pointer; min-height: 48px;
+}
+#btn-check:active { background: #1d4ed8; }
+
+/* ── רמזים ── */
+#hints-wrap { background: #1e293b; border-radius: 10px; padding: 0.6rem 0.8rem; }
+#hints-wrap h3 { font-size: 0.8rem; color: #94a3b8; margin-bottom: 0.4rem; }
+#hint-btns { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.hint-btn {
+  font-size: 12px; padding: 8px 10px; border-radius: 6px;
+  border: 1px solid #475569; background: #0f172a; color: #cbd5e1;
+  cursor: pointer; min-height: 36px; flex: 1;
+}
+.hint-btn:active { border-color: #fbbf24; color: #fbbf24; }
+.hint-btn:disabled { opacity: 0.4; }
+#hint-text { font-size: 12px; color: #fbbf24; min-height: 1.1rem; line-height: 1.4; }
+
+#feedback { text-align: center; font-size: 0.95rem; font-weight: 600; min-height: 1.3rem; color: #22c55e; }
+
+/* ── סיום ── */
+#end-screen {
+  display: none; text-align: center;
+  background: #1e293b; border-radius: 16px; padding: 1.5rem;
+  margin-top: 0.8rem;
+}
+#end-screen h1 { font-size: 1.8rem; margin-bottom: 0.4rem; }
+#end-total { font-size: 1rem; color: #fbbf24; margin-bottom: 0.8rem; }
+#end-stars { font-size: 1.8rem; margin-bottom: 1.2rem; }
+#btn-restart {
+  padding: 12px 30px; font-size: 1rem; font-weight: 700;
+  background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer;
+}
+
+/* ── overlay ── */
+#success-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75); z-index: 100;
+  align-items: center; justify-content: center;
+}
+#success-overlay.show { display: flex; }
+#success-box {
+  background: #1e293b; border-radius: 20px; padding: 1.8rem 2rem;
+  text-align: center; border: 2px solid #22c55e; max-width: 90vw;
+}
+#success-box h2 { font-size: 1.6rem; color: #22c55e; margin-bottom: 0.4rem; }
+#success-time  { font-size: 0.9rem; color: #94a3b8; margin-bottom: 0.4rem; }
+#success-stars { font-size: 2.2rem; margin-bottom: 0.8rem; }
+#btn-next-round {
+  padding: 12px 28px; font-size: 1rem; font-weight: 700;
+  background: #22c55e; color: #fff; border: none; border-radius: 8px; cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div id="rotate-screen">
+  <div class="icon">📱</div>
+  <p>סובב את הטלפון למצב אופקי<br>כדי לשחק</p>
+</div>
+
+<div id="app">
+  <div id="header">
+    <div id="game-title">⚙️ שטוחלנדיה — מצא את המטריצה</div>
+    <span id="timer">0:00</span>
+  </div>
+
+  <div id="rounds-bar">
+    <div class="round-card active" id="rc0">
+      <div class="round-label">🟢 סיבוב 1</div>
+      <div class="round-stars" id="rs0">⬜⬜⬜</div>
+    </div>
+    <div class="round-card" id="rc1">
+      <div class="round-label">🟡 סיבוב 2</div>
+      <div class="round-stars" id="rs1">⬜⬜⬜</div>
+    </div>
+    <div class="round-card" id="rc2">
+      <div class="round-label">🔴 סיבוב 3</div>
+      <div class="round-stars" id="rs2">⬜⬜⬜</div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="canvas-wrap">
+      <canvas id="cv"></canvas>
+    </div>
+    <div id="side">
+      <div id="round-info">
+        <div id="round-title">סיבוב 1</div>
+        <div id="round-desc"></div>
+      </div>
+
+      <div id="matrix-wrap">
+        <h3>מלא את המטריצה ↓</h3>
+        <div id="matrix-ui">
+          <span class="mat-bracket">[</span>
+          <div>
+            <div class="mat-grid">
+              <input class="mat-cell" id="m00" type="number" inputmode="numeric" placeholder="?">
+              <input class="mat-cell" id="m01" type="number" inputmode="numeric" placeholder="?">
+              <input class="mat-cell" id="m10" type="number" inputmode="numeric" placeholder="?">
+              <input class="mat-cell" id="m11" type="number" inputmode="numeric" placeholder="?">
+            </div>
+            <div id="col-labels">
+              <div class="col-label">e₁</div>
+              <div class="col-label">e₂</div>
+            </div>
+          </div>
+          <span class="mat-bracket">]</span>
+        </div>
+      </div>
+
+      <button id="btn-check">בדוק ✓</button>
+
+      <div id="hints-wrap">
+        <h3>רמזים <span style="color:#ef4444;font-size:10px">(כל רמז מוסיף זמן)</span></h3>
+        <div id="hint-btns">
+          <button class="hint-btn" id="h0">e₁ +15שנ'</button>
+          <button class="hint-btn" id="h1">e₂ +15שנ'</button>
+          <button class="hint-btn" id="h2">ביניים +30שנ'</button>
+        </div>
+        <div id="hint-text"></div>
+      </div>
+
+      <div id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="end-screen">
+    <h1>🏆 סיום!</h1>
+    <div id="end-total"></div>
+    <div id="end-stars"></div>
+    <button id="btn-restart">שחק שוב</button>
+  </div>
+</div>
+
+<div id="success-overlay">
+  <div id="success-box">
+    <h2 id="success-title">✅ נכון!</h2>
+    <div id="success-time"></div>
+    <div id="success-stars"></div>
+    <button id="btn-next-round">סיבוב הבא ←</button>
+  </div>
+</div>
+
+<script>
+// ── orientation ───────────────────────────────────────────────────
+function checkOrientation(){
+  const isMobile=/Mobi|Android/i.test(navigator.userAgent);
+  const isPortrait=window.innerHeight>window.innerWidth;
+  const rs=document.getElementById('rotate-screen');
+  const app=document.getElementById('app');
+  if(isMobile&&isPortrait){
+    rs.style.display='flex'; app.style.visibility='hidden';
+  } else {
+    rs.style.display='none'; app.style.visibility='visible';
+    resizeCanvas();
+  }
+}
+window.addEventListener('resize',checkOrientation);
+window.addEventListener('orientationchange',()=>setTimeout(checkOrientation,300));
+
+// ── canvas responsive ─────────────────────────────────────────────
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+const LW=430,LH=400;
+let SCALE=1;
+
+function resizeCanvas(){
+  const main=document.getElementById('main');
+  const sideW=document.getElementById('side').offsetWidth||220;
+  const gap=12;
+  const avail=Math.min(main.clientWidth-sideW-gap, LW);
+  SCALE=Math.max(0.5, avail/LW);
+  cv.width=LW; cv.height=LH;
+  cv.style.width=Math.round(LW*SCALE)+'px';
+  cv.style.height=Math.round(LH*SCALE)+'px';
+}
+
+const W=LW,H=LH,OX=W/2,OY=H/2;
+const GRID=24,N=5;
+
+const F_STROKES=[
+  [[-3,-2],[-3,3]],
+  [[-3,3],[-0.5,3]],
+  [[-3,0.8],[-1.2,0.8]],
+];
+
+function tfmPt(gx,gy,a,b){
+  return [OX+(gx*a.x+gy*b.x)*GRID, OY-(gx*a.y+gy*b.y)*GRID];
+}
+function scr(x,y){return [OX+x*GRID,OY-y*GRID];}
+
+function arrow(x1,y1,x2,y2,col,w,hs){
+  const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);
+  if(l<2)return;
+  const ux=dx/l,uy=dy/l;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-ux*hs+uy*hs*.4,y2-uy*hs-ux*hs*.4);
+  ctx.lineTo(x2-ux*hs-uy*hs*.4,y2-uy*hs+ux*hs*.4);
+  ctx.closePath();ctx.fillStyle=col;ctx.fill();
+}
+function drawWarpGrid(a,b,alpha){
+  ctx.save();ctx.globalAlpha=alpha||0.18;
+  for(let gy=-N;gy<=N;gy++){
+    ctx.beginPath();
+    for(let gx=-N;gx<=N;gx++){
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      gx===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle='#6366f1';ctx.lineWidth=gy===0?1.2:0.7;ctx.stroke();
+  }
+  for(let gx=-N;gx<=N;gx++){
+    ctx.beginPath();
+    for(let gy=-N;gy<=N;gy++){
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      gy===-N?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle='#6366f1';ctx.lineWidth=gx===0?1.2:0.7;ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawStaticGrid(){
+  ctx.save();ctx.globalAlpha=0.25;
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=0.5;
+  for(let i=-N;i<=N;i++){
+    ctx.beginPath();ctx.moveTo(OX+i*GRID,0);ctx.lineTo(OX+i*GRID,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,OY+i*GRID);ctx.lineTo(W,OY+i*GRID);ctx.stroke();
+  }
+  ctx.globalAlpha=0.5;ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(0,OY);ctx.lineTo(W,OY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(OX,0);ctx.lineTo(OX,H);ctx.stroke();
+  ctx.restore();
+}
+function drawF(a,b,col,lw){
+  ctx.save();
+  ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
+  F_STROKES.forEach(seg=>{
+    ctx.beginPath();
+    seg.forEach(([gx,gy],i)=>{
+      const[sx,sy]=tfmPt(gx,gy,a,b);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy);
+    });
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+const ROUNDS=[
+  {
+    title:'סיבוב 1 — 🟢 קל',
+    desc:'שתי מכונות פעלו ב-F. גלה את המטריצה המשולבת.',
+    e1:{x:-2,y:0},e2:{x:0,y:2},mat:[[-2,0],[0,2]],
+    hints:['הרגל הראשונה (e₁) הפכה כיוון והוכפלה פי 2','הרגל השנייה (e₂) נשארה ישרה אבל הוכפלה פי 2',null],
+    midStep:{e1:{x:-1,y:0},e2:{x:0,y:1}},midLabel:'אחרי שיקוף Y (לפני המתיחה)',
+  },
+  {
+    title:'סיבוב 2 — 🟡 בינוני',
+    desc:'שתי מכונות פעלו ב-F. גלה את המטריצה המשולבת.',
+    e1:{x:0,y:1},e2:{x:1,y:0},mat:[[0,1],[1,0]],
+    hints:['הרגל הראשונה (e₁) עכשיו מצביעה ישר למעלה','הרגל השנייה (e₂) עכשיו מצביעה ישר ימינה',null],
+    midStep:{e1:{x:0,y:1},e2:{x:-1,y:0}},midLabel:'אחרי סיבוב 90° (לפני שיקוף Y)',
+  },
+  {
+    title:'סיבוב 3 — 🔴 קשה',
+    desc:'שתי מכונות פעלו ב-F. גלה את המטריצה המשולבת — יש כאן גם הטייה.',
+    e1:{x:2,y:1},e2:{x:-1,y:0},mat:[[2,-1],[1,0]],
+    hints:['הרגל הראשונה (e₁) מצביעה לכיוון (2,1) — ימינה ולמעלה','הרגל השנייה (e₂) מצביעה לכיוון (-1,0) — שמאלה',null],
+    midStep:{e1:{x:0,y:1},e2:{x:-1,y:0}},midLabel:'אחרי סיבוב 90° (לפני גזירה X)',
+  },
+];
+
+let currentRound=0,timerSec=0,timerInterval=null,roundStartSec=0;
+let hintsUsed=[false,false,false],roundTimes=[null,null,null];
+let roundStars=[0,0,0],gameOver=false,showingMid=false;
+
+function startTimer(){
+  if(timerInterval)clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{if(!gameOver){timerSec++;updateTimerDisplay();}},1000);
+}
+function addTime(sec){
+  timerSec+=sec;updateTimerDisplay();
+  const el=document.getElementById('timer');
+  el.style.color='#ef4444';setTimeout(()=>{el.style.color='#fbbf24';},600);
+}
+function updateTimerDisplay(){
+  const m=Math.floor(timerSec/60),s=timerSec%60;
+  document.getElementById('timer').textContent=m+':'+(s<10?'0':'')+s;
+}
+
+function drawRound(r,showMid){
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  drawStaticGrid();
+  if(showMid&&r.midStep){
+    drawWarpGrid(r.midStep.e1,r.midStep.e2,0.15);
+    drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);
+    drawF(r.midStep.e1,r.midStep.e2,'#f59e0b',3.5);
+    drawF(r.e1,r.e2,'#1e3a8a',4);
+    const[mx,my]=scr(r.midStep.e1.x,r.midStep.e1.y);
+    const[mx2,my2]=scr(r.midStep.e2.x,r.midStep.e2.y);
+    arrow(OX,OY,mx,my,'#f59e0b',2,10);
+    arrow(OX,OY,mx2,my2,'#f59e0b',2,10);
+    ctx.save();ctx.fillStyle='#f59e0b';ctx.font='11px Arial';ctx.textAlign='right';ctx.direction='rtl';
+    ctx.fillText(r.midLabel,W-8,18);ctx.restore();
+  } else {
+    drawWarpGrid(r.e1,r.e2,0.15);
+    drawF({x:1,y:0},{x:0,y:1},'#d1d5db',1.5);
+    drawF(r.e1,r.e2,'#1e3a8a',4);
+  }
+  const[x1s,y1s]=scr(r.e1.x,r.e1.y);
+  const[x2s,y2s]=scr(r.e2.x,r.e2.y);
+  arrow(OX,OY,x1s,y1s,'#1d4ed8',2.5,11);
+  arrow(OX,OY,x2s,y2s,'#15803d',2.5,11);
+  ctx.beginPath();ctx.arc(OX,OY,4,0,Math.PI*2);ctx.fillStyle='#94a3b8';ctx.fill();
+  ctx.save();ctx.fillStyle='#9ca3af';ctx.font='11px Arial';ctx.direction='ltr';ctx.textAlign='left';
+  ctx.fillText('F מקורית',8,H-22);ctx.fillStyle='#1e3a8a';ctx.fillText('F יעד',8,H-8);
+  ctx.restore();
+}
+
+function setupHints(){
+  hintsUsed=[false,false,false];showingMid=false;
+  document.getElementById('hint-text').textContent='';
+  const r=ROUNDS[currentRound];
+  ['h0','h1','h2'].forEach((id,i)=>{
+    const btn=document.getElementById(id);
+    btn.disabled=false;
+    btn.onclick=()=>{
+      if(hintsUsed[i])return;
+      hintsUsed[i]=true;btn.disabled=true;
+      if(i===0){addTime(15);document.getElementById('hint-text').textContent=r.hints[0];}
+      else if(i===1){addTime(15);document.getElementById('hint-text').textContent=r.hints[1];}
+      else{addTime(30);showingMid=true;document.getElementById('hint-text').textContent=r.midLabel+' — כתום על המסך';drawRound(r,true);}
+    };
+  });
+}
+
+function checkAnswer(){
+  const r=ROUNDS[currentRound];
+  const inp=[
+    [parseFloat(document.getElementById('m00').value),parseFloat(document.getElementById('m01').value)],
+    [parseFloat(document.getElementById('m10').value),parseFloat(document.getElementById('m11').value)],
+  ];
+  const ids=[['m00','m01'],['m10','m11']];
+  let allOk=true;
+  for(let i=0;i<2;i++) for(let j=0;j<2;j++){
+    const el=document.getElementById(ids[i][j]);
+    const ok=!isNaN(inp[i][j])&&inp[i][j]===r.mat[i][j];
+    el.classList.toggle('correct',ok);el.classList.toggle('wrong',!ok);
+    if(!ok)allOk=false;
+  }
+  if(allOk){
+    const roundTime=timerSec-roundStartSec;
+    roundTimes[currentRound]=timerSec;
+    const usedCount=hintsUsed.filter(Boolean).length;
+    const stars=usedCount===0?3:usedCount===1?2:1;
+    roundStars[currentRound]=stars;
+    updateRoundCard(currentRound,stars);
+    showSuccess(roundTime,stars);
+  } else {
+    document.getElementById('feedback').textContent='לא מדויק — בדוק שוב';
+    document.getElementById('feedback').style.color='#ef4444';
+    setTimeout(()=>{
+      document.getElementById('feedback').textContent='';
+      ['m00','m01','m10','m11'].forEach(id=>document.getElementById(id).classList.remove('correct','wrong'));
+    },1200);
+  }
+}
+
+function updateRoundCard(idx,stars){
+  const card=document.getElementById('rc'+idx);
+  card.classList.remove('active');card.classList.add('done');
+  document.getElementById('rs'+idx).textContent=(stars>=3?'⭐':'☆')+(stars>=2?'⭐':'☆')+(stars>=1?'⭐':'☆');
+}
+
+function showSuccess(roundTime,stars){
+  const m=Math.floor(roundTime/60),s=roundTime%60;
+  document.getElementById('success-title').textContent=currentRound===2?'🏆 סיימת!':'✅ נכון!';
+  document.getElementById('success-time').textContent='זמן: '+m+':'+(s<10?'0':'')+s;
+  document.getElementById('success-stars').textContent=(stars>=3?'⭐':'☆')+(stars>=2?'⭐':'☆')+(stars>=1?'⭐':'☆');
+  const nextBtn=document.getElementById('btn-next-round');
+  if(currentRound===2){nextBtn.textContent='ראה תוצאות';nextBtn.onclick=showEndScreen;}
+  else{nextBtn.textContent='סיבוב הבא ←';nextBtn.onclick=nextRound;}
+  document.getElementById('success-overlay').classList.add('show');
+}
+
+function nextRound(){
+  document.getElementById('success-overlay').classList.remove('show');
+  currentRound++;roundStartSec=timerSec;loadRound(currentRound);
+}
+
+function loadRound(idx){
+  const r=ROUNDS[idx];
+  document.getElementById('round-title').textContent=r.title;
+  document.getElementById('round-desc').textContent=r.desc;
+  document.getElementById('feedback').textContent='';
+  ['m00','m01','m10','m11'].forEach(id=>{
+    const el=document.getElementById(id);el.value='';el.classList.remove('correct','wrong');
+  });
+  document.querySelectorAll('.round-card').forEach((c,i)=>{
+    c.classList.toggle('active',i===idx&&!c.classList.contains('done'));
+  });
+  setupHints();drawRound(r,false);
+}
+
+function showEndScreen(){
+  document.getElementById('success-overlay').classList.remove('show');
+  gameOver=true;clearInterval(timerInterval);
+  const totalStars=roundStars.reduce((a,b)=>a+b,0);
+  const m=Math.floor(timerSec/60),s=timerSec%60;
+  document.getElementById('end-total').textContent='זמן כולל: '+m+':'+(s<10?'0':'')+s;
+  document.getElementById('end-stars').textContent='⭐'.repeat(totalStars)+'☆'.repeat(9-totalStars)+'  ('+totalStars+'/9)';
+  document.getElementById('end-screen').style.display='block';
+}
+
+document.getElementById('btn-check').addEventListener('click',checkAnswer);
+document.getElementById('btn-restart').addEventListener('click',()=>{
+  currentRound=0;timerSec=0;roundStartSec=0;
+  roundTimes=[null,null,null];roundStars=[0,0,0];gameOver=false;
+  updateTimerDisplay();document.getElementById('end-screen').style.display='none';
+  document.querySelectorAll('.round-card').forEach((c,i)=>{
+    c.classList.remove('done');c.classList.toggle('active',i===0);
+    document.getElementById('rs'+i).textContent='⬜⬜⬜';
+  });
+  loadRound(0);startTimer();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer();});
+
+// ── init ──────────────────────────────────────────────────────────
+checkOrientation();
+loadRound(0);
+startTimer();
+</script>
+</body>
+</html>

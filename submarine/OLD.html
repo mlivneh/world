@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק צוללות</title>
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            height: 100vh;
+            background-color: #f4f4f9;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            margin-left: 25px;
+        }
+        .grid-row {
+            display: flex;
+            align-items: center;
+        }
+        .cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #999;
+            background-color: white;
+            position: relative;
+        }
+        .weapon-path {
+            position: relative;
+        }
+        .weapon-path::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 0, 0, 0.2);
+            animation: weaponMove 1s ease-out;
+        }
+        @keyframes weaponMove {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        .slider {
+            width: 200px;
+        }
+        .button {
+            padding: 10px;
+            font-size: 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #007BFF;
+            color: white;
+            transition: background-color 0.3s;
+            min-width: 150px;
+        }
+        .button:hover {
+            background-color: #0056b3;
+        }
+        .button.weapon {
+            background-color: #dc3545;
+            margin: 5px;
+        }
+        .button.weapon:hover {
+            background-color: #c82333;
+        }
+        .button.highlight {
+            animation: blink 1s linear 3;
+        }
+        .axis-number {
+            width: 20px;
+            text-align: center;
+            font-weight: bold;
+            color: #333;
+        }
+        .x-axis {
+            display: flex;
+            justify-content: center;
+            margin-left: 25px;
+        }
+        .x-axis .axis-number {
+            width: 50px;
+        }
+        .explosion {
+            position: absolute;
+            font-size: 40px;
+            animation: explode 1s forwards;
+        }
+        .score-display {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .hint {
+            color: #666;
+            font-style: italic;
+            margin: 10px 0;
+            min-height: 20px;
+        }
+        .submarine-svg {
+            width: 40px;
+            height: 40px;
+            transform: scale(1.2);
+        }
+        @keyframes explode {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        @keyframes blink {
+            0% { background-color: #007BFF; }
+            50% { background-color: #28a745; }
+            100% { background-color: #007BFF; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <script type="text/babel">
+        const Grid = ({ submarines, rows, cols, weaponPath }) => {
+            return (
+                <div className="grid-container">
+                    {[...Array(rows)].map((_, row) => (
+                        <div className="grid-row" key={`row-${row}`}>
+                            <div className="axis-number">{row + 1}</div>
+                            {[...Array(cols)].map((_, col) => {
+                                const submarineHere = submarines.find(
+                                    (sub) => sub.position.row === row + 1 && sub.position.col === col + 1
+                                );
+                                const isWeaponPath = weaponPath && weaponPath.includes(`${row + 1}-${col + 1}`);
+                                
+                                return (
+                                    <div
+                                        key={`${row}-${col}`}
+                                        className={`cell ${isWeaponPath ? 'weapon-path' : ''}`}
+                                    >
+                                        {submarineHere && (
+                                            <img
+                                                src={submarineHere.type === 'submarine' ? './submarine.svg' : './warship.svg'}
+                                                className="submarine-svg"
+                                                alt={submarineHere.type}
+                                            />
+                                        )}
+                                        {submarineHere && submarineHere.exploding && (
+                                            <span className="explosion">💥</span>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ))}
+                    <div className="x-axis">
+						{[...Array(8)].map((_, col) => (
+							<div key={`x-${col}`} className="axis-number">
+								{col + 1}
+							</div>
+						))}
+					</div>
+               </div>
+            );
+        };
+
+        const Controls = ({ onDive, x, setX, y, setY, onFireTorpedo, onLayMine, onDiagonalPrimary, onDiagonalSecondary, needsDive }) => {
+            return (
+                <div className="controls">
+                    <label>
+                        קואורדינטה X:
+                        <input
+                            type="range"
+                            className="slider"
+                            min="1"
+                            max="8"
+                            value={x}
+                            onChange={(e) => setX(parseInt(e.target.value))}
+                        />
+                        <span>{x}</span>
+                    </label>
+                    <label>
+                        קואורדינטה Y:
+                        <input
+                            type="range"
+                            className="slider"
+                            min="1"
+                            max="8"
+                            value={y}
+                            onChange={(e) => setY(parseInt(e.target.value))}
+                        />
+                        <span>{y}</span>
+                    </label>
+                    <button 
+                        className={`button ${needsDive ? 'highlight' : ''}`}
+                        onClick={() => onDive(x, y)}
+                    >
+                        צלול
+                    </button>
+                    <div>
+                        <button className="button weapon" onClick={onFireTorpedo}>
+                            ירה טורפדו 💥
+                        </button>
+                        <button className="button weapon" onClick={onLayMine}>
+                            הנח מוקש 💣
+                        </button>
+                        <button className="button weapon" onClick={onDiagonalPrimary}>
+                            אלכסון ראשי 🎯
+                        </button>
+                        <button className="button weapon" onClick={onDiagonalSecondary}>
+                            אלכסון משני 🎯
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [submarines, setSubmarines] = React.useState([
+                { id: 1, type: 'submarine', position: { row: 1, col: 1 } },
+                { id: 2, type: 'warship', position: { row: 4, col: 4 } }
+            ]);
+            const [x, setX] = React.useState(1);
+            const [y, setY] = React.useState(1);
+            const [weaponPath, setWeaponPath] = React.useState(null);
+            const [score, setScore] = React.useState(0);
+            const [timer, setTimer] = React.useState(0);
+            const [enemyMoveTime, setEnemyMoveTime] = React.useState(Date.now());
+            const [hint, setHint] = React.useState("");
+            const [needsDive, setNeedsDive] = React.useState(false);
+            const [lastDivePosition, setLastDivePosition] = React.useState({ x: 1, y: 1 });
+
+            const handleDive = (x, y) => {
+                setSubmarines(prev => [
+                    { ...prev[0], position: { row: y, col: x } },
+                    prev[1]
+                ]);
+                setWeaponPath(null);
+                setNeedsDive(false);
+                setLastDivePosition({ x, y });
+                setHint("");
+            };
+
+            const handleHit = () => {
+                const timeTaken = Math.floor((Date.now() - enemyMoveTime) / 1000);
+                const hitScore = Math.max(100 - timeTaken, 10);
+                setScore(prev => prev + hitScore);
+                
+                setSubmarines(prev => [
+                    prev[0],
+                    { ...prev[1], exploding: true }
+                ]);
+
+                setTimeout(() => {
+                    setSubmarines(prev => [
+                        prev[0],
+                        {
+                            ...prev[1],
+                            exploding: false,
+                            position: {
+                                row: Math.floor(Math.random() * 8) + 1,
+                                col: Math.floor(Math.random() * 8) + 1
+                            }
+                        }
+                    ]);
+                    setEnemyMoveTime(Date.now());
+                    setTimer(0);
+                }, 1000);
+            };
+
+            const handleFireTorpedo = () => {
+                const currentPosition = submarines[0].position;
+                if (currentPosition.row !== y || x !== lastDivePosition.x) {
+                    setHint("צריך לצלול למיקום הזה קודם!");
+                    setNeedsDive(true);
+                    return;
+                }
+
+                const playerRow = submarines[0].position.row;
+                const path = [];
+                
+                for(let col = 1; col <= 8; col++) {
+                    path.push(`${playerRow}-${col}`);
+                }
+                setWeaponPath(path);
+
+                if (playerRow === submarines[1].position.row) {
+                    handleHit();
+                }
+            };
+
+            const handleLayMine = () => {
+                const currentPosition = submarines[0].position;
+                if (currentPosition.col !== x || y !== lastDivePosition.y) {
+                    setHint("צריך לצלול למיקום הזה קודם!");
+                    setNeedsDive(true);
+                    return;
+                }
+
+                const playerCol = submarines[0].position.col;
+                const path = [];
+                
+                for(let row = 1; row <= 8; row++) {
+                    path.push(`${row}-${playerCol}`);
+                }
+                setWeaponPath(path);
+
+                if (playerCol === submarines[1].position.col) {
+                    handleHit();
+                }
+            };
+
+            const handleDiagonalPrimaryShot = () => {
+                const { row: eRow, col: eCol } = submarines[1].position;
+                
+                if (eRow === eCol) {
+                    handleHit();
+                } else {
+                    setHint("הטיל המיוחד לא השיג את מטרתו... מה צריך להתקיים כדי שיעבוד?");
+                }
+            };
+
+            const handleDiagonalSecondaryShot = () => {
+                const { row: eRow, col: eCol } = submarines[1].position;
+                
+                if (eRow + eCol === 9) {
+                    handleHit();
+                } else {
+                    setHint("נסה לחשוב מה מיוחד במיקומים שבהם הטיל הזה עובד...");
+                }
+            };
+
+            React.useEffect(() => {
+                const moveEnemy = () => {
+                    setSubmarines(prev => [
+                        prev[0],
+                        {
+                            ...prev[1],
+                            position: {
+                                row: Math.floor(Math.random() * 8) + 1,
+                                col: Math.floor(Math.random() * 8) + 1
+                            }
+                        }
+                    ]);
+                    setEnemyMoveTime(Date.now());
+                    setTimer(0);
+                };
+
+                const interval = setInterval(moveEnemy, 30000);
+                return () => clearInterval(interval);
+            }, []);
+
+            React.useEffect(() => {
+                const timerInterval = setInterval(() => {
+                    const timePassed = Math.floor((Date.now() - enemyMoveTime) / 1000);
+                    setTimer(timePassed);
+                }, 1000);
+
+                return () => clearInterval(timerInterval);
+            }, [enemyMoveTime]);
+
+            return (
+                <div className="container">
+                    <div className="game-container">
+                        <div className="score-display">
+                            <div>ניקוד: {score}</div>
+                            <div>זמן: {timer}s</div>
+                        </div>
+                        <div className="hint">{hint}</div>
+                        <Grid 
+                            rows={8} 
+                            cols={8} 
+                            submarines={submarines} 
+                            weaponPath={weaponPath}
+                        />
+                    </div>
+                    <Controls 
+                        onDive={handleDive} 
+                        x={x} 
+                        setX={setX} 
+                        y={y} 
+                        setY={setY}
+                        onFireTorpedo={handleFireTorpedo}
+                        onLayMine={handleLayMine}
+                        onDiagonalPrimary={handleDiagonalPrimaryShot}
+						onDiagonalSecondary={handleDiagonalSecondaryShot}
+                        needsDive={needsDive}
+                    />
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById("app"));
+    </script>
+</body>
+</html>

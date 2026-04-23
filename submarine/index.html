@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק צוללות</title>
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <audio id="torpedoSound" src="https://assets.mixkit.co/active_storage/sfx/2771/2771-preview.mp3" preload="auto"></audio>
+    <audio id="mineSound" src="https://assets.mixkit.co/active_storage/sfx/2659/2659-preview.mp3" preload="auto"></audio>
+    <audio id="explosionSound" src="https://assets.mixkit.co/active_storage/sfx/1434/1434-preview.mp3" preload="auto"></audio>
+    <audio id="diagonalSound" src="https://assets.mixkit.co/active_storage/sfx/2648/2648-preview.mp3" preload="auto"></audio>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f4f9;
+            padding: 1rem;
+        }
+
+        .game {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin: 0 auto;
+        }
+
+        .grid-row {
+            display: flex;
+            gap: 2px;
+        }
+
+        .cell {
+            width: 40px;
+            height: 40px;
+            border: 1px solid #999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            position: relative;
+        }
+		.submarine-svg {
+			width: 40px;
+			height: 40px;
+			transform: scale(1.2);
+		}
+        .row-number {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .cell.path {
+            background: rgba(255,0,0,0.1);
+            animation: pathAnimation 1s;
+        }
+
+        @keyframes pathAnimation {
+            0% { background: rgba(255,0,0,0); }
+            50% { background: rgba(255,0,0,0.2); }
+            100% { background: rgba(255,0,0,0.1); }
+        }
+
+        .column-numbers {
+            display: flex;
+            margin-left: 40px;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0 auto;
+        }
+
+        .coordinate-input {
+            display: flex;
+            flex-direction: column;
+            text-align: right;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        button.weapon {
+            background: #dc3545;
+        }
+
+        button.weapon:hover {
+            background: #c82333;
+        }
+
+        .weapons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .explosion {
+            position: absolute;
+            font-size: 2em;
+            animation: explode 1s forwards;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .sound-toggle {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 8px;
+            background: #6c757d;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+        }
+
+        @media (max-width: 480px) {
+            .cell, .row-number {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+
+            .weapons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <script type="text/babel">
+        const Grid = ({ submarines, weaponPath }) => {
+            return (
+                <div className="grid-container">
+                    {[...Array(8)].map((_, row) => (
+                        <div className="grid-row" key={row}>
+                            <div className="row-number">{row + 1}</div>
+                            {[...Array(8)].map((_, col) => {
+                                const submarineHere = submarines.find(
+                                    sub => sub.position.row === row + 1 && sub.position.col === col + 1
+                                );
+                                const isPath = weaponPath && weaponPath.includes(`${row + 1}-${col + 1}`);
+                                
+                                return (
+                                    <div key={col} className={`cell ${isPath ? 'path' : ''}`}>
+                                        {submarineHere && (
+                                            <div>
+                                                {submarineHere && (
+													<img
+														src={submarineHere.type === 'submarine' ? './submarine.svg' : './warship.svg'}
+														className="submarine-svg"
+														alt={submarineHere.type}
+													/>
+												)}
+                                                {submarineHere.exploding && (
+                                                    <span className="explosion">💥</span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ))}
+                    <div className="column-numbers">
+                        {[...Array(8)].map((_, i) => (
+                            <div key={i} className="row-number">{i + 1}</div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [submarines, setSubmarines] = React.useState([
+                { id: 1, type: 'submarine', position: { row: 1, col: 1 } },
+                { id: 2, type: 'warship', position: { row: 4, col: 4 } }
+            ]);
+            const [x, setX] = React.useState(1);
+            const [y, setY] = React.useState(1);
+            const [score, setScore] = React.useState(0);
+            const [weaponPath, setWeaponPath] = React.useState(null);
+            const [soundEnabled, setSoundEnabled] = React.useState(true);
+
+            const playSound = (soundId) => {
+                if (soundEnabled) {
+                    const sound = document.getElementById(soundId);
+                    if (sound) {
+                        sound.currentTime = 0;
+                        sound.play().catch(err => console.log('Sound play error:', err));
+                    }
+                }
+            };
+
+            const handleDive = () => {
+                setSubmarines(prev => [
+                    { ...prev[0], position: { row: y, col: x } },
+                    prev[1]
+                ]);
+                setWeaponPath(null);
+            };
+
+            const handleHit = () => {
+                playSound('explosionSound');
+                setScore(prev => prev + 100);
+                setSubmarines(prev => [
+                    prev[0],
+                    { ...prev[1], exploding: true }
+                ]);
+
+                setTimeout(() => {
+                    setSubmarines(prev => [
+                        prev[0],
+                        {
+                            ...prev[1],
+                            exploding: false,
+                            position: {
+                                row: Math.floor(Math.random() * 8) + 1,
+                                col: Math.floor(Math.random() * 8) + 1
+                            }
+                        }
+                    ]);
+                    setWeaponPath(null);
+                }, 1000);
+            };
+
+            const handleTorpedo = () => {
+                playSound('torpedoSound');
+                const path = [];
+                for(let col = 1; col <= 8; col++) {
+                    path.push(`${submarines[0].position.row}-${col}`);
+                }
+                setWeaponPath(path);
+                
+                if (submarines[0].position.row === submarines[1].position.row) {
+                    handleHit();
+                }
+            };
+
+            const handleMine = () => {
+                playSound('mineSound');
+                const path = [];
+                for(let row = 1; row <= 8; row++) {
+                    path.push(`${row}-${submarines[0].position.col}`);
+                }
+                setWeaponPath(path);
+                
+                if (submarines[0].position.col === submarines[1].position.col) {
+                    handleHit();
+                }
+            };
+
+            const handleDiagonalPrimary = () => {
+                playSound('diagonalSound');
+                if (submarines[1].position.row === submarines[1].position.col) {
+                    handleHit();
+                }
+            };
+
+            const handleDiagonalSecondary = () => {
+                playSound('diagonalSound');
+                if (submarines[1].position.row + submarines[1].position.col === 9) {
+                    handleHit();
+                }
+            };
+
+            return (
+                <div>
+                    <button 
+                        className="sound-toggle"
+                        onClick={() => setSoundEnabled(!soundEnabled)}
+                    >
+                        {soundEnabled ? '🔊' : '🔇'}
+                    </button>
+                    
+                    <div className="game">
+                        <div style={{textAlign: 'center', marginBottom: '20px'}}>
+                            <h2>ניקוד: {score}</h2>
+                        </div>
+                        
+                        <Grid submarines={submarines} weaponPath={weaponPath} />
+                        
+                        <div className="controls">
+                            <div className="coordinate-input">
+                                <label>
+                                    קואורדינטה X:
+                                    <input 
+                                        type="range" 
+                                        min="1" 
+                                        max="8" 
+                                        value={x}
+                                        onChange={e => setX(parseInt(e.target.value))}
+                                    />
+                                    <span>{x}</span>
+                                </label>
+                            </div>
+                            <div className="coordinate-input">
+                                <label>
+                                    קואורדינטה Y:
+                                    <input 
+                                        type="range" 
+                                        min="1" 
+                                        max="8" 
+                                        value={y}
+                                        onChange={e => setY(parseInt(e.target.value))}
+                                    />
+                                    <span>{y}</span>
+                                </label>
+                            </div>
+                            
+                            <button onClick={handleDive}>צלול למיקום</button>
+                            
+                            <div className="weapons">
+                                <button className="weapon" onClick={handleTorpedo}>ירה טורפדו 💥</button>
+                                <button className="weapon" onClick={handleMine}>הנח מוקש 💣</button>
+                                <button className="weapon" onClick={handleDiagonalPrimary}>אלכסון ראשי 🎯</button>
+                                <button className="weapon" onClick={handleDiagonalSecondary}>אלכסון משני 🎯</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('app'));
+    </script>
+</body>
+</html>

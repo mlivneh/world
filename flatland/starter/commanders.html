@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>שני המפקדים</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a; color: #e2e8f0;
+  min-height: 100vh; direction: rtl;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px;
+}
+
+h1 {
+  font-size: 1.4rem; color: #f1f5f9;
+  margin-bottom: 6px; text-align: center;
+}
+#step-label {
+  font-size: 0.85rem; color: #818cf8;
+  margin-bottom: 16px; text-align: center;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+
+/* ── main layout ── */
+#main {
+  display: flex; gap: 32px; align-items: flex-start;
+  justify-content: center; flex-wrap: wrap;
+}
+
+/* ── canvas ── */
+#canvas-wrap { position: relative; }
+canvas {
+  border-radius: 12px; display: block;
+  background: #0f172a;
+  border: 1px solid #1e293b;
+}
+
+/* ── right panel ── */
+#panel {
+  display: flex; flex-direction: column; gap: 16px;
+  min-width: 260px; max-width: 300px;
+}
+
+/* ── מטריצה ── */
+#matrix-card {
+  background: #1e293b; border-radius: 12px;
+  padding: 18px 20px; border: 2px solid #334155;
+}
+#matrix-card h3 {
+  font-size: 13px; color: #64748b;
+  margin-bottom: 14px; text-align: center;
+}
+#matrix-ui {
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; direction: ltr;
+}
+.mat-bracket {
+  font-size: 3.2rem; color: #475569;
+  font-weight: 100; line-height: 1;
+  user-select: none;
+}
+.mat-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.mat-cell {
+  width: 60px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; font-family: monospace;
+  font-size: 1.4rem; font-weight: 700;
+  transition: all 0.5s ease;
+}
+.mat-cell.c1 { background: #1e3a5f; color: #93c5fd; border: 2px solid #3b82f6; }
+.mat-cell.c2 { background: #14532d; color: #86efac; border: 2px solid #22c55e; }
+.mat-cell.changed {
+  animation: flash 0.6s ease;
+}
+@keyframes flash {
+  0%   { transform: scale(1.15); }
+  50%  { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* תוויות עמודות */
+#col-labels {
+  display: flex; gap: 8px; direction: ltr;
+  justify-content: center; margin-top: 6px;
+}
+.col-lbl {
+  width: 60px; text-align: center;
+  font-size: 12px; font-weight: 700;
+}
+.col-lbl.c1 { color: #3b82f6; }
+.col-lbl.c2 { color: #22c55e; }
+
+/* מקרא מפקדים */
+#commanders {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cmd-row {
+  display: flex; align-items: center; gap: 10px;
+  background: #1e293b; border-radius: 8px;
+  padding: 10px 14px; border: 2px solid #334155;
+  transition: border-color 0.4s;
+}
+.cmd-row.active { border-color: #fbbf24; }
+.cmd-dot {
+  width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+}
+.cmd-name { font-size: 13px; font-weight: 700; }
+.cmd-order { font-size: 12px; color: #94a3b8; direction: ltr; font-family: monospace; }
+
+/* ── סיפור ── */
+#story-card {
+  background: #1e293b; border-radius: 12px;
+  padding: 16px 20px; border-right: 4px solid #fbbf24;
+  min-height: 80px;
+}
+#story-emoji { font-size: 1.6rem; margin-bottom: 4px; }
+#story-text {
+  font-size: 14px; color: #cbd5e1; line-height: 1.6;
+}
+
+/* ── ניווט ── */
+#nav {
+  display: flex; gap: 12px; justify-content: center;
+  margin-top: 4px; align-items: center;
+}
+#nav button {
+  padding: 10px 28px; font-size: 15px; font-weight: 700;
+  border: none; border-radius: 8px; cursor: pointer;
+  font-family: Arial; min-height: 44px;
+}
+#btn-prev { background: #334155; color: #e2e8f0; }
+#btn-prev:hover { background: #475569; }
+#btn-next { background: #6366f1; color: #fff; }
+#btn-next:hover { background: #4f46e5; }
+button:disabled { opacity: 0.35; cursor: default; }
+
+/* ── dots ── */
+#dots {
+  display: flex; gap: 8px; justify-content: center; margin-top: 8px;
+}
+.dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #334155; transition: background 0.3s;
+}
+.dot.on { background: #6366f1; }
+</style>
+</head>
+<body>
+
+<h1>⚔️ שני המפקדים</h1>
+<div id="step-label">שלב 1 מתוך 4</div>
+
+<div id="main">
+
+  <!-- canvas -->
+  <div id="canvas-wrap">
+    <canvas id="cv" width="440" height="440"></canvas>
+  </div>
+
+  <!-- panel -->
+  <div id="panel">
+
+    <div id="matrix-card">
+      <h3>📋 לוח הפקודות — המטריצה</h3>
+      <div id="matrix-ui">
+        <span class="mat-bracket">[</span>
+        <div class="mat-grid">
+          <div class="mat-cell c1" id="m00">2</div>
+          <div class="mat-cell c2" id="m01">0</div>
+          <div class="mat-cell c1" id="m10">0</div>
+          <div class="mat-cell c2" id="m11">2</div>
+        </div>
+        <span class="mat-bracket">]</span>
+      </div>
+      <div id="col-labels">
+        <div class="col-lbl c1">מפקד X</div>
+        <div class="col-lbl c2">מפקד Y</div>
+      </div>
+    </div>
+
+    <div id="commanders">
+      <div class="cmd-row" id="cmd1">
+        <div class="cmd-dot" style="background:#3b82f6;"></div>
+        <div>
+          <div class="cmd-name" style="color:#93c5fd;">מפקד X</div>
+          <div class="cmd-order" id="order1">e₁ = (2, 0)</div>
+        </div>
+      </div>
+      <div class="cmd-row" id="cmd2">
+        <div class="cmd-dot" style="background:#22c55e;"></div>
+        <div>
+          <div class="cmd-name" style="color:#86efac;">מפקד Y</div>
+          <div class="cmd-order" id="order2">e₂ = (0, 2)</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="story-card">
+      <div id="story-emoji">🤝</div>
+      <div id="story-text"></div>
+    </div>
+
+    <div id="nav">
+      <button id="btn-prev" onclick="goStep(cur-1)" disabled>→ אחורה</button>
+      <button id="btn-next" onclick="goStep(cur+1)">הבא ←</button>
+    </div>
+    <div id="dots"></div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// נתוני השלבים
+// ════════════════════════════════════════════════════
+const STEPS = [
+  {
+    label: 'שלב 1 מתוך 4',
+    title: 'שני המפקדים — חברים 🤝',
+    emoji: '🤝',
+    story: 'שני המפקדים חברים טובים. מפקד X מנהל את ציר האופקי — הוא שולח את החיילים 2 צעדים ימינה. מפקד Y מנהל את ציר האנכי — הוא שולח 2 צעדים למעלה. הכל מסודר ומתואם.',
+    mat: [[2,0],[0,2]],
+    active: null,
+    changed: [],
+  },
+  {
+    label: 'שלב 2 מתוך 4',
+    title: 'Y מתנקם 😠',
+    emoji: '😠',
+    story: 'אתמול בלילה הם רבו. הבוקר מפקד Y החליט להתנקם — הוא מוסיף "2 צעדים ימינה" לפקודות שלו. עכשיו e₂ כבר לא הולך ישר למעלה — הוא נוטה הצידה. המחלקה מתחילה להתבלבל.',
+    mat: [[2,0],[2,2]],
+    active: 'cmd2',
+    changed: ['m01'],
+  },
+  {
+    label: 'שלב 3 מתוך 4',
+    title: 'X מחזיר מנה 😤',
+    emoji: '😤',
+    story: 'מפקד X ראה מה עשה Y. הוא לא שותק — הוא מוסיף "3 צעדים למעלה" לפקודות שלו! עכשיו גם e₁ לא הולך ישר ימינה. שני הכיוונים הבסיסיים מעוותים. המחלקה — כאוס.',
+    mat: [[2,0],[2,3]],
+    active: 'cmd1',
+    changed: ['m11'],
+  },
+  {
+    label: 'שלב 4 מתוך 4',
+    title: 'שניהם מתערבים 🤯',
+    emoji: '🤯',
+    story: 'Y לא מוותר — הוא מוסיף עוד 2 לכיוון X שלו. עכשיו שניהם מתערבים בעבודה של השני. כל עמודה מכילה "זיהום" מהצד השני. המרחב כולו עוות — חיילים לא יודעים לאן ללכת.',
+    mat: [[2,2],[2,3]],
+    active: null,
+    changed: ['m00'],
+  },
+];
+
+// ════════════════════════════════════════════════════
+// קנבס
+// ════════════════════════════════════════════════════
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W   = cv.width, H = cv.height;
+const OX  = W / 2, OY = H / 2;
+const GRID = 44, N = 4;
+
+// 5×5 חיילים בקואורדינטות גריד
+const SOLDIERS = [];
+for (let gy = -2; gy <= 2; gy++)
+  for (let gx = -2; gx <= 2; gx++)
+    SOLDIERS.push([gx, gy]);
+
+function toScr(x, y) { return [OX + x*GRID, OY - y*GRID]; }
+
+function applyMat(m, x, y) {
+  return [m[0][0]*x + m[0][1]*y, m[1][0]*x + m[1][1]*y];
+}
+
+function lerpMat(a, b, t) {
+  const e = t < 0.5 ? 2*t*t : -1+(4-2*t)*t; // ease in-out
+  return [
+    [a[0][0]+(b[0][0]-a[0][0])*e, a[0][1]+(b[0][1]-a[0][1])*e],
+    [a[1][0]+(b[1][0]-a[1][0])*e, a[1][1]+(b[1][1]-a[1][1])*e],
+  ];
+}
+
+function drawScene(mat) {
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0,0,W,H);
+
+  // גריד מקורי — קלוש
+  ctx.save(); ctx.globalAlpha = 0.18;
+  for (let i = -N; i <= N; i++) {
+    ctx.beginPath();
+    const [sx1,sy1]=toScr(-N,i), [sx2,sy2]=toScr(N,i);
+    ctx.moveTo(sx1,sy1); ctx.lineTo(sx2,sy2);
+    ctx.strokeStyle = i===0?'rgba(226,232,240,0.6)':'rgba(226,232,240,0.3)';
+    ctx.lineWidth = i===0?1.2:0.7; ctx.stroke();
+  }
+  for (let i = -N; i <= N; i++) {
+    ctx.beginPath();
+    const [sx1,sy1]=toScr(i,-N), [sx2,sy2]=toScr(i,N);
+    ctx.moveTo(sx1,sy1); ctx.lineTo(sx2,sy2);
+    ctx.strokeStyle = i===0?'rgba(226,232,240,0.6)':'rgba(226,232,240,0.3)';
+    ctx.lineWidth = i===0?1.2:0.7; ctx.stroke();
+  }
+  ctx.restore();
+
+  // גריד מעוות — סגול
+  ctx.save(); ctx.globalAlpha = 0.55;
+  for (let gy = -N; gy <= N; gy++) {
+    ctx.beginPath();
+    for (let gx = -N; gx <= N; gx++) {
+      const [tx,ty] = applyMat(mat,gx,gy);
+      const [sx,sy] = toScr(tx,ty);
+      gx===-N ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle = gy===0?'#818cf8':'#4f46e5';
+    ctx.lineWidth = gy===0?1.5:0.7; ctx.stroke();
+  }
+  for (let gx = -N; gx <= N; gx++) {
+    ctx.beginPath();
+    for (let gy = -N; gy <= N; gy++) {
+      const [tx,ty] = applyMat(mat,gx,gy);
+      const [sx,sy] = toScr(tx,ty);
+      gy===-N ? ctx.moveTo(sx,sy) : ctx.lineTo(sx,sy);
+    }
+    ctx.strokeStyle = gx===0?'#818cf8':'#4f46e5';
+    ctx.lineWidth = gx===0?1.5:0.7; ctx.stroke();
+  }
+  ctx.restore();
+
+  // חצי e₁, e₂
+  function arrow(x1,y1,x2,y2,col) {
+    const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);
+    if(l<2)return;
+    const ux=dx/l,uy=dy/l,hs=12;
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+    ctx.strokeStyle=col;ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-ux*hs+uy*hs*.4,y2-uy*hs-ux*hs*.4);
+    ctx.lineTo(x2-ux*hs-uy*hs*.4,y2-uy*hs+ux*hs*.4);
+    ctx.closePath();ctx.fillStyle=col;ctx.fill();
+  }
+  const [e1x,e1y]=applyMat(mat,1,0);
+  const [e2x,e2y]=applyMat(mat,0,1);
+  const [s1x,s1y]=toScr(e1x,e1y);
+  const [s2x,s2y]=toScr(e2x,e2y);
+  arrow(OX,OY,s1x,s1y,'#3b82f6');
+  arrow(OX,OY,s2x,s2y,'#22c55e');
+
+  // תוויות e₁ e₂
+  ctx.save();
+  ctx.font='bold 13px monospace'; ctx.direction='ltr'; ctx.textAlign='center';
+  ctx.fillStyle='#93c5fd';
+  ctx.fillText('e₁', s1x+(s1x>OX?14:-14), s1y+(s1y>OY?14:-14));
+  ctx.fillStyle='#86efac';
+  ctx.fillText('e₂', s2x+(s2x>OX?14:-14), s2y+(s2y>OY?14:-14));
+  ctx.restore();
+
+  // חיילים
+  SOLDIERS.forEach(([gx,gy]) => {
+    const [tx,ty] = applyMat(mat,gx,gy);
+    const [sx,sy] = toScr(tx,ty);
+    // צל
+    ctx.beginPath(); ctx.arc(sx,sy,7,0,Math.PI*2);
+    ctx.fillStyle='rgba(239,68,68,0.15)'; ctx.fill();
+    // נקודה
+    ctx.beginPath(); ctx.arc(sx,sy,4.5,0,Math.PI*2);
+    ctx.fillStyle='#ef4444'; ctx.fill();
+    ctx.strokeStyle='#fca5a5'; ctx.lineWidth=1.2; ctx.stroke();
+  });
+
+  // ראשית
+  ctx.beginPath(); ctx.arc(OX,OY,5,0,Math.PI*2);
+  ctx.fillStyle='#94a3b8'; ctx.fill();
+}
+
+// ════════════════════════════════════════════════════
+// אנימציה בין שלבים
+// ════════════════════════════════════════════════════
+let animReq = null;
+let curMat  = [[2,0],[0,2]];
+
+function animateTo(targetMat, onDone) {
+  if (animReq) cancelAnimationFrame(animReq);
+  const startMat = curMat.map(r=>[...r]);
+  const dur = 700;
+  let start = null;
+  function frame(ts) {
+    if (!start) start = ts;
+    const t = Math.min((ts-start)/dur, 1);
+    const m = lerpMat(startMat, targetMat, t);
+    drawScene(m);
+    if (t < 1) {
+      animReq = requestAnimationFrame(frame);
+    } else {
+      curMat = targetMat.map(r=>[...r]);
+      if (onDone) onDone();
+    }
+  }
+  animReq = requestAnimationFrame(frame);
+}
+
+// ════════════════════════════════════════════════════
+// ניווט
+// ════════════════════════════════════════════════════
+let cur = 0;
+const TOTAL = STEPS.length;
+
+function goStep(n) {
+  n = Math.max(0, Math.min(TOTAL-1, n));
+  const s = STEPS[n];
+  const prev = STEPS[cur];
+  cur = n;
+
+  // עדכון UI
+  document.getElementById('step-label').textContent = s.label;
+  document.getElementById('story-emoji').textContent = s.emoji;
+  document.getElementById('story-text').textContent  = s.story;
+
+  // עדכון מפקדים
+  document.querySelectorAll('.cmd-row').forEach(el => el.classList.remove('active'));
+  if (s.active) document.getElementById(s.active)?.classList.add('active');
+
+  // עדכון תוויות
+  document.getElementById('order1').textContent =
+    `e₁ = (${s.mat[0][0]}, ${s.mat[1][0]})`;
+  document.getElementById('order2').textContent =
+    `e₂ = (${s.mat[0][1]}, ${s.mat[1][1]})`;
+
+  // עדכון מטריצה עם flash
+  const ids = [['m00','m01'],['m10','m11']];
+  for (let i=0;i<2;i++) for (let j=0;j<2;j++) {
+    const el = document.getElementById(ids[i][j]);
+    el.textContent = s.mat[i][j];
+    if (s.changed.includes(ids[i][j])) {
+      el.classList.remove('changed');
+      void el.offsetWidth; // reflow
+      el.classList.add('changed');
+    } else {
+      el.classList.remove('changed');
+    }
+  }
+
+  // dots
+  const dotsEl = document.getElementById('dots');
+  dotsEl.innerHTML = '';
+  STEPS.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i===cur?' on':'');
+    dotsEl.appendChild(d);
+  });
+
+  // כפתורים
+  document.getElementById('btn-prev').disabled = cur===0;
+  document.getElementById('btn-next').disabled = cur===TOTAL-1;
+  document.getElementById('btn-next').textContent =
+    cur===TOTAL-1 ? 'סיום ✓' : 'הבא ←';
+
+  // אנימציה
+  animateTo(s.mat);
+}
+
+// ── init ──
+goStep(0);
+</script>
+</body>
+</html>
